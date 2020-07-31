@@ -253,6 +253,10 @@
                         <option value="registry" <%=propertyMediator.getScope() != null && propertyMediator.getScope().equals("registry") ? "selected=\"selected\"" : ""%>>
                             <fmt:message key="registry"/>
                         </option>
+                        <option value="trace" <%=propertyMediator.getScope() != null &&
+                                propertyMediator.getScope().equals("trace") ? "selected=\"selected\"" : ""%>>
+                            <fmt:message key="trace"/>
+                        </option>
                     </select>
                 </td>
             </tr>
