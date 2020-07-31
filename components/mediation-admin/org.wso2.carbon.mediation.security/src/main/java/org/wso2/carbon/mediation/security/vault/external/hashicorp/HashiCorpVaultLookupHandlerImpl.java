@@ -80,7 +80,7 @@ public class HashiCorpVaultLookupHandlerImpl implements ExternalVaultLookupHandl
 	 */
 	private void initialize() throws ExternalVaultException {
 		Map<String, String> parameters = ExternalVaultConfigLoader.getVaultParameters(name());
-		if (parameters == null || parameters.size() < 3) {
+		if (parameters == null || parameters.size() < 2) {
 			throw new ExternalVaultException("Required configurations of the " + name()
 					+ " secure vault can not found");
 		} else if (!parameters.containsKey(HashiCorpVaultConstant.ADDRESS_PARAMETER)) {
