@@ -390,8 +390,12 @@ public class SAPTransportSender extends AbstractTransportSender {
         //If property "sap.escape.error.handling" is defined and is true, the original SAP exceptions will
         // be sent without being handled and thrown as an AxisFault
         if (function.getExportParameterList() != null) {
-            JCoStructure returnStructure;
-            returnStructure = function.getExportParameterList().getStructure("RETURN");
+            JCoStructure returnStructure = null;
+            try {
+                returnStructure = function.getExportParameterList().getStructure("RETURN");
+            } catch (Exception e) {
+                log.error("Error occurred while retrieving structure RETURN.", e);
+            }
 
             if (returnStructure != null) {
                 String type = returnStructure.getString("TYPE");
