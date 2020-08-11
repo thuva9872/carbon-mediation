@@ -393,8 +393,10 @@ public class SAPTransportSender extends AbstractTransportSender {
             JCoStructure returnStructure = null;
             try {
                 returnStructure = function.getExportParameterList().getStructure("RETURN");
-            } catch (Exception ignore) {
-
+            } catch (JCoRuntimeException e) {
+                if (!(e.getKey().equals("JCO_ERROR_FIELD_NOT_FOUND"))) {
+                    throw e;
+                }
             }
 
             if (returnStructure != null) {
