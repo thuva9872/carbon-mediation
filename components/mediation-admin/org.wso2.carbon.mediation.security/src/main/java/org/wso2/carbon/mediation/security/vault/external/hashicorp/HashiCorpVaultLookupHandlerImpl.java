@@ -36,6 +36,8 @@ import java.io.File;
 import java.util.Calendar;
 import java.util.Map;
 
+import static org.wso2.carbon.mediation.security.vault.external.hashicorp.HashiCorpVaultConstant.LEAST_TTL_VALUE;
+
 /**
  * Class responsible for the HashiCorp vault integration model.
  */
@@ -49,11 +51,23 @@ public class HashiCorpVaultLookupHandlerImpl implements ExternalVaultLookupHandl
 
 	private Vault vaultConnection;
 
+	private VaultConfig vaultConfig;
+
 	private String cachableDuration = "15000";
 
 	private String engineVersion = "2";
 
 	private String vaultNamespace;
+
+	private String currentAuthToken;
+
+	private Calendar tokenExpiration;
+
+	private String secretId;
+
+	private String roleId;
+
+	private boolean isAppRolePullAuthentication = true;
 
 	private HashiCorpVaultLookupHandlerImpl() throws ExternalVaultException {
 		try {
@@ -63,7 +77,7 @@ public class HashiCorpVaultLookupHandlerImpl implements ExternalVaultLookupHandl
 		}
 	}
 
-	static HashiCorpVaultLookupHandlerImpl getDefaultSecurityService() throws ExternalVaultException {
+	public static HashiCorpVaultLookupHandlerImpl getDefaultSecurityService() throws ExternalVaultException {
 		if (instance == null) {
 			instance = new HashiCorpVaultLookupHandlerImpl();
 		}
@@ -86,15 +100,23 @@ public class HashiCorpVaultLookupHandlerImpl implements ExternalVaultLookupHandl
 		} else if (!parameters.containsKey(HashiCorpVaultConstant.ADDRESS_PARAMETER)) {
 			throw new ExternalVaultException(HashiCorpVaultConstant.ADDRESS_PARAMETER
 					+ " parameter can not found in " + name() + " secure vault configurations");
-		} else if (!parameters.containsKey(HashiCorpVaultConstant.TOKEN_PARAMETER)) {
-			throw new ExternalVaultException(HashiCorpVaultConstant.TOKEN_PARAMETER
-					+ " parameter can not found in " + name() + " secure vault configurations");
+		} else if (!parameters.containsKey(HashiCorpVaultConstant.TOKEN_PARAMETER)
+				&& (!parameters.containsKey(HashiCorpVaultConstant.ROLE_ID_PARAMETER) ||
+				!parameters.containsKey(HashiCorpVaultConstant.SECRET_ID_PARAMETER))) {
+			throw new ExternalVaultException("Static RootToken parameter or RoleID and SecretID parameters can not " +
+					"found in " + name() + " secure vault configurations");
 		}
 
 		processHashiCorpParameters(parameters);
 
 		try {
-			vaultConnection = new Vault(createHashiCorpVaultConfig(parameters));
+			vaultConfig = createHashiCorpVaultConfig(parameters);
+			vaultConnection = new Vault(vaultConfig);
+			if (!parameters.containsKey(HashiCorpVaultConstant.TOKEN_PARAMETER)
+					&& parameters.containsKey(HashiCorpVaultConstant.ROLE_ID_PARAMETER)
+					&& parameters.containsKey(HashiCorpVaultConstant.SECRET_ID_PARAMETER)) {
+				authenticateHashiCorpVault();
+			}
 		} catch (VaultException e) {
 			if (e.getCause() instanceof RestException) {
 				throw new ExternalVaultException("Error in connecting to HashiCorp vault. Vault address: "
@@ -103,6 +125,68 @@ public class HashiCorpVaultLookupHandlerImpl implements ExternalVaultLookupHandl
 				throw new ExternalVaultException("Error while connecting the HashiCorp vault", e);
 			}
 		}
+	}
+
+	/**
+	 * Authenticate with the app-roll method.
+	 */
+	private void authenticateHashiCorpVault() throws VaultException {
+		if (isTokenTTLExpired()) {
+			try {
+				currentAuthToken = vaultConnection.auth().loginByAppRole(roleId, secretId).getAuthClientToken();
+				vaultConfig.token(currentAuthToken).build();
+			} catch (VaultException e) {
+				throw new VaultException("Error while generating a new client token using the roleId and secretId. " +
+						"Please check the secret_id_num_uses parameter value for the troubleshooting purposes.");
+			}
+
+			log.debug("Login to Vault using AppRole/SecretID successful");
+			getTTLExpiryOfCurrentToken(vaultConnection);
+		} else {
+			// make sure current auth token is set in config
+			vaultConfig.token(currentAuthToken).build();
+		}
+	}
+
+	/**
+	 * Check status of the current client token.
+	 *
+	 * @return current token status
+	 */
+	private boolean isTokenTTLExpired() {
+		if (tokenExpiration == null || currentAuthToken == null) {
+			return true;
+		}
+		boolean isTokenTTLExpired = true;
+		Calendar now = Calendar.getInstance();
+		long timeDiffInMillis = now.getTimeInMillis() - tokenExpiration.getTimeInMillis();
+		if (timeDiffInMillis < LEAST_TTL_VALUE) {
+			// token will be valid for at least another 2s
+			isTokenTTLExpired = false;
+			log.debug("current client token is still valid.");
+		} else {
+			if (log.isDebugEnabled()) {
+				log.debug("Auth token has to be re-issued" + timeDiffInMillis);
+			}
+		}
+		return isTokenTTLExpired;
+	}
+
+	/**
+	 * Get current client token expiry time.
+	 *
+	 * @param vault vault configuration
+	 */
+	private void getTTLExpiryOfCurrentToken(Vault vault) {
+		int tokenTTL = 0;
+		try {
+			tokenTTL = (int) vault.auth().lookupSelf().getTTL();
+		} catch (VaultException e) {
+			log.warn("Could not determine token expiration. " +
+					"Check if token is allowed to access auth/token/lookup-self. Assuming token TTL is expired.", e);
+		}
+		tokenExpiration = Calendar.getInstance();
+		tokenExpiration.add(Calendar.SECOND, tokenTTL);
 	}
 
 	/**
@@ -150,6 +234,16 @@ public class HashiCorpVaultLookupHandlerImpl implements ExternalVaultLookupHandl
 						CarbonUtils.getCarbonHome());
 				parameters.put(HashiCorpVaultConstant.KEY_STORE_PARAMETER, keyStoreFilePath);
 			}
+		}
+
+		// set current secretId
+		if (parameters.containsKey(HashiCorpVaultConstant.SECRET_ID_PARAMETER)) {
+			secretId = parameters.get(HashiCorpVaultConstant.SECRET_ID_PARAMETER);
+		}
+
+		// set current roleId
+		if (parameters.containsKey(HashiCorpVaultConstant.ROLE_ID_PARAMETER)) {
+			roleId = parameters.get(HashiCorpVaultConstant.ROLE_ID_PARAMETER);
 		}
 	}
 
@@ -200,10 +294,15 @@ public class HashiCorpVaultLookupHandlerImpl implements ExternalVaultLookupHandl
 			// add the sslConfig configuration to the VaultConfig if the protocol is HTTPS
 			config = config.sslConfig(sslConfig);
 		}
-		config = config.token(parameters.get(HashiCorpVaultConstant.TOKEN_PARAMETER))
-				.engineVersion(Integer.parseInt(engineVersion)).build();
+		config = config.engineVersion(Integer.parseInt(engineVersion));
 
-		return config;
+		// check configuration contains static rootToken and set the static token for the vault configs
+		if (parameters.containsKey(HashiCorpVaultConstant.TOKEN_PARAMETER)) {
+			config = config.token(parameters.get(HashiCorpVaultConstant.TOKEN_PARAMETER));
+			isAppRolePullAuthentication = false;
+		}
+
+		return config.build();
 	}
 
 	@Override
@@ -264,6 +363,16 @@ public class HashiCorpVaultLookupHandlerImpl implements ExternalVaultLookupHandl
 				initialize();
 			}
 
+			// check the validity of current AppRole pull token.
+			// If the current token is expired, method will generate a new client token.
+			if (isAppRolePullAuthentication) {
+				try {
+					authenticateHashiCorpVault();
+				} catch (VaultException e) {
+					throw new ExternalVaultException("Current HashiCorp client token validation failed.", e);
+				}
+			}
+
 			String decryptedValue;
 			try {
 				Logical logical = vaultConnection.logical();
@@ -300,5 +409,9 @@ public class HashiCorpVaultLookupHandlerImpl implements ExternalVaultLookupHandl
 					new SecureVaultCacheContext(Calendar.getInstance().getTime(), decryptedValue));
 			return decryptedValue;
 		}
+	}
+
+	public void setSecretId(String secretId) {
+		this.secretId = secretId;
 	}
 }
