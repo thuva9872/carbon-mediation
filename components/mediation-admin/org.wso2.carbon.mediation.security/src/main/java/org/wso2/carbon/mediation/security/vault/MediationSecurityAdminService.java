@@ -21,41 +21,16 @@ package org.wso2.carbon.mediation.security.vault;
 import javax.crypto.BadPaddingException;
 import javax.crypto.Cipher;
 import javax.crypto.IllegalBlockSizeException;
-import javax.xml.parsers.DocumentBuilderFactory;
-import javax.xml.parsers.ParserConfigurationException;
-import javax.xml.transform.Transformer;
-import javax.xml.transform.TransformerException;
-import javax.xml.transform.TransformerFactory;
-import javax.xml.transform.dom.DOMSource;
-import javax.xml.transform.stream.StreamResult;
-import javax.xml.xpath.XPath;
-import javax.xml.xpath.XPathConstants;
-import javax.xml.xpath.XPathExpressionException;
-import javax.xml.xpath.XPathFactory;
 
 import org.apache.axis2.AxisFault;
 import org.apache.commons.codec.binary.Base64;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
-import org.w3c.dom.Document;
-import org.w3c.dom.Node;
 import org.wso2.carbon.mediation.initializer.AbstractServiceBusAdmin;
-import org.wso2.carbon.mediation.security.vault.external.ExternalVaultException;
-import org.wso2.carbon.mediation.security.vault.external.hashicorp.HashiCorpVaultLookupHandlerImpl;
-import org.wso2.carbon.utils.CarbonUtils;
-import org.xml.sax.InputSource;
-import org.xml.sax.SAXException;
-
-import java.io.File;
-import java.io.IOException;
-
-import static org.wso2.carbon.mediation.security.vault.external.hashicorp.HashiCorpVaultConstant.SECRET_ID_XPATH;
 
 public class MediationSecurityAdminService extends AbstractServiceBusAdmin {
 
 	private static Log log = LogFactory.getLog(MediationSecurityAdminService.class);
-
-	private static final String EXTERNAL_VAULTS = "external-vaults.xml";
 
 	/**
 	 * Operation to do the encryption ops by invoking secure vault api
@@ -110,28 +85,4 @@ public class MediationSecurityAdminService extends AbstractServiceBusAdmin {
 		}
 	}
 
-	public void setSecretIdForHashiCorpVault(String secretId) throws ExternalVaultException {
-		HashiCorpVaultLookupHandlerImpl instance = HashiCorpVaultLookupHandlerImpl.getDefaultSecurityService();
-		instance.setSecretId(secretId);
-
-		// update the secretId value in the external-vaults.xml file located in conf/security directory
-		String vaultConfigFilePath = CarbonUtils.getCarbonSecurityConfigDirPath() + File.separator + EXTERNAL_VAULTS;
-		try {
-			Document doc = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(
-					new InputSource(vaultConfigFilePath));
-
-			XPath xpath = XPathFactory.newInstance().newXPath();
-			Node node = (Node) xpath.evaluate(SECRET_ID_XPATH, doc, XPathConstants.NODE);
-			node.setTextContent(secretId);
-
-			TransformerFactory factory = TransformerFactory.newInstance();
-			Transformer transformer = factory.newTransformer();
-			transformer.transform(new DOMSource(doc), new StreamResult(new File(vaultConfigFilePath)));
-
-			log.info("SecretId value is updated in HashiCorp vault configurations");
-		} catch (ParserConfigurationException | SAXException | TransformerException | XPathExpressionException
-				| IOException e) {
-			log.error("Error while updating the HashiCorp vault SecretId value in " + vaultConfigFilePath, e);
-		}
-	}
 }
