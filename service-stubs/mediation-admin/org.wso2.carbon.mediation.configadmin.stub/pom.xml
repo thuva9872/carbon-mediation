@@ -18,12 +18,12 @@
    <parent>
       <groupId>org.wso2.carbon.mediation</groupId>
       <artifactId>mediation-admin-stub</artifactId>
-      <version>4.7.30.1-SNAPSHOT</version>
+      <version>4.7.30.1</version>
    </parent>
    <modelVersion>4.0.0</modelVersion>
    <artifactId>org.wso2.carbon.mediation.configadmin.stub</artifactId>
    <packaging>bundle</packaging>
-   <version>4.7.30.1-SNAPSHOT</version>
+   <version>4.7.30.1</version>
    <name>WSO2 Carbon - Synapse Configuration Service Administrator Stub</name>
    <url>http://wso2.org</url>
    <build>
@@ -36,7 +36,7 @@
                <instructions>
                   <Bundle-SymbolicName>${project.artifactId}</Bundle-SymbolicName>
                   <Bundle-Name>${project.artifactId}</Bundle-Name>
-                  <Private-Package/>
+                  <Private-Package />
                   <Export-Package>org.wso2.carbon.mediation.configadmin.stub.*;version="${carbon.mediation.exp.pkg.version}",</Export-Package>
                   <DynamicImport-Package>*</DynamicImport-Package>
                </instructions>
@@ -56,13 +56,13 @@
                   <configuration>
                      <tasks>
                         <path id="wsdl2java.classpath">
-                           <pathelement location="${settings.localRepository}/org/apache/ws/commons/axiom/wso2/axiom/${axiom.wso2.version}/axiom-${axiom.wso2.version}.jar"/>
-                           <pathelement location="${settings.localRepository}/org/apache/axis2/wso2/axis2-client/${orbit.version.axis2}/axis2-client-${orbit.version.axis2}.jar"/>
-                           <pathelement location="${settings.localRepository}/org/apache/axis2/wso2/axis2/${orbit.version.axis2}/axis2-${orbit.version.axis2}.jar"/>
+                           <pathelement location="${settings.localRepository}/org/apache/ws/commons/axiom/wso2/axiom/${axiom.wso2.version}/axiom-${axiom.wso2.version}.jar" />
+                           <pathelement location="${settings.localRepository}/org/apache/axis2/wso2/axis2-client/${orbit.version.axis2}/axis2-client-${orbit.version.axis2}.jar" />
+                           <pathelement location="${settings.localRepository}/org/apache/axis2/wso2/axis2/${orbit.version.axis2}/axis2-${orbit.version.axis2}.jar" />
                         </path>
                         <java classname="org.apache.axis2.wsdl.WSDL2Java" fork="true">
-                           <arg line="-uri src/main/resources/configadmin.wsdl -u -uw -o target/generated-code -ns2p http://org.apache.synapse/xsd=org.wso2.carbon.mediation.configadmin.stub.types.synapse,http://configadmin.mediation.carbon.wso2.org/xsd=org.wso2.carbon.mediation.configadmin.stub.types.carbon,http://configadmin.mediation.carbon.wso2.org=org.wso2.carbon.mediation.configadmin.stub,http://util.java/xsd=org.wso2.carbon.mediation.configadmin.stub.types.java"/>
-                           <classpath refid="wsdl2java.classpath"/>
+                           <arg line="-uri src/main/resources/configadmin.wsdl -u -uw -o target/generated-code -ns2p http://org.apache.synapse/xsd=org.wso2.carbon.mediation.configadmin.stub.types.synapse,http://configadmin.mediation.carbon.wso2.org/xsd=org.wso2.carbon.mediation.configadmin.stub.types.carbon,http://configadmin.mediation.carbon.wso2.org=org.wso2.carbon.mediation.configadmin.stub,http://util.java/xsd=org.wso2.carbon.mediation.configadmin.stub.types.java" />
+                           <classpath refid="wsdl2java.classpath" />
                         </java>
                      </tasks>
                   </configuration>

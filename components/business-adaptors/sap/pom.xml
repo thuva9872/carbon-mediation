@@ -2,12 +2,12 @@
     <parent>
         <groupId>org.wso2.carbon.mediation</groupId>
         <artifactId>business-adaptors</artifactId>
-        <version>4.7.30.1-SNAPSHOT</version>
+        <version>4.7.30.1</version>
     </parent>
 
     <modelVersion>4.0.0</modelVersion>
     <artifactId>org.wso2.carbon.transports.sap</artifactId>
-    <version>4.7.30.1-SNAPSHOT</version>
+    <version>4.7.30.1</version>
     <packaging>${packaging.type}</packaging>
     <name>WSO2 Carbon - SAP transport</name>
     <description>WSO2 Carbon - SAP Adapter</description>
@@ -31,23 +31,23 @@
                                 <phase>compile</phase>
                                 <configuration>
                                     <tasks>
-                                        <taskdef classpathref="maven.plugin.classpath" resource="net/sf/antcontrib/antcontrib.properties"/>
-                                        <echo message="SAPJCo available"/>
-                                        <echo message="Building SAP Adapter"/>
+                                        <taskdef classpathref="maven.plugin.classpath" resource="net/sf/antcontrib/antcontrib.properties" />
+                                        <echo message="SAPJCo available" />
+                                        <echo message="Building SAP Adapter" />
 
-                                        <mkdir dir="${basedir}/target"/>
-                                        <mkdir dir="${basedir}/target/classes"/>
+                                        <mkdir dir="${basedir}/target" />
+                                        <mkdir dir="${basedir}/target/classes" />
 
-                                        <property name="runtime-classpath" refid="maven.runtime.classpath"/>
+                                        <property name="runtime-classpath" refid="maven.runtime.classpath" />
 
                                         <path id="lib.path.ref">
-                                            <fileset dir="${sap.lib.dir}" includes="*.jar"/>
+                                            <fileset dir="${sap.lib.dir}" includes="*.jar" />
                                         </path>
 
-                                        <echo message="Maven CLASS PATH : ${runtime-classpath}"/>
+                                        <echo message="Maven CLASS PATH : ${runtime-classpath}" />
 
                                         <javac classpath="${runtime-classpath}" classpathref="lib.path.ref" debug="true" debuglevel="lines,vars,source" destdir="${basedir}/target/classes" executable="${env.JAVA_HOME}/bin/javac" fork="true" srcdir="${basedir}/src/main/java">
-                                            <include name="org/wso2/carbon/transports/sap/**"/>
+                                            <include name="org/wso2/carbon/transports/sap/**" />
                                         </javac>
                                     </tasks>
                                 </configuration>

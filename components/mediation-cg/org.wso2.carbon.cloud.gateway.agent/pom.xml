@@ -20,11 +20,11 @@
     <parent>
         <artifactId>cg</artifactId>
         <groupId>org.wso2.carbon.mediation</groupId>
-        <version>4.7.30.1-SNAPSHOT</version>
+        <version>4.7.30.1</version>
         <relativePath>../pom.xml</relativePath>
     </parent>
 
-    <version>4.7.30.1-SNAPSHOT</version>
+    <version>4.7.30.1</version>
     <artifactId>org.wso2.carbon.cloud.gateway.agent</artifactId>
     <packaging>bundle</packaging>
     <name>Cloud Gateway Agent component</name>
@@ -45,7 +45,7 @@
                     <instructions>
                         <Bundle-SymbolicName>${project.artifactId}</Bundle-SymbolicName>
                         <Bundle-Name>${project.artifactId}</Bundle-Name>
-                        <Private-Package/>
+                        <Private-Package />
                         <Export-Package>org.wso2.carbon.cloud.gateway.agent.*</Export-Package>
                         <Import-Package>
                             org.osgi.service.component.*;version="${imp.package.version.osgi.services}",
