@@ -24,18 +24,14 @@ import org.apache.synapse.MessageContext;
 import org.apache.synapse.SynapseLog;
 import org.apache.synapse.config.Entry;
 import org.apache.synapse.registry.Registry;
+import org.json.JSONException;
 import org.json.JSONObject;
+import org.wso2.carbon.connector.core.util.ConnectorUtils;
 
-import java.io.BufferedReader;
-import java.io.DataOutputStream;
 import java.io.IOException;
-import java.io.InputStreamReader;
-import java.net.HttpURLConnection;
-import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.util.Properties;
 import java.util.Set;
-import java.util.regex.Pattern;
 
 /**
  * This class can be used by connectors to refresh OAuth 2.0 access tokens by setting the following mandatory
@@ -45,7 +41,7 @@ import java.util.regex.Pattern;
  * Here client_id and client_secret are optional. If you want to use a different url please set the custom url to
  * uri.var.customRefreshUrl in message context prior to using this class mediator.
  *
- * After refresh call this will set the uri.var.accessToken, and uri.var.apiUrl in the message context to be used by
+ * After refresh call this will set the uri.var.accessToken, and uri.var.apiUrl (e.g: for Salesforce) in the message context to be used by
  * subsequent calls.
  */
 public class RefreshAccessToken extends AbstractConnector {
@@ -63,10 +59,11 @@ public class RefreshAccessToken extends AbstractConnector {
     }
 
     /**
+     * Check and set access token to message context.
      *
-     * @param messageContext
-     * @param registry
-     * @param accessTokenRegistryPath
+     * @param messageContext          Message Context involved
+     * @param registry                Registry instance
+     * @param accessTokenRegistryPath Registry path where access token is stored
      * @return returns a boolean. true - token refresh is needed. false - token refresh is not needed
      */
     protected boolean reuseSavedAccessToken(MessageContext messageContext, Registry registry,
@@ -99,7 +96,7 @@ public class RefreshAccessToken extends AbstractConnector {
         propertyKeySet.remove("Accept-Encoding");
 
         if (synLog.isTraceOrDebugEnabled()) {
-            synLog.traceOrDebug("Start : Salesforce Refresh Access Token mediator.");
+            synLog.traceOrDebug("Start : Refresh Access Token mediator.");
 
             if (synLog.isTraceTraceEnabled()) {
                 synLog.traceTrace("Message : " + messageContext.getEnvelope());
@@ -107,11 +104,15 @@ public class RefreshAccessToken extends AbstractConnector {
         }
 
         try {
-            String jsonResponse = sendPost(messageContext);
+            String jsonResponse = ConnectorUtils.sendPost(getPostData(messageContext), StandardCharsets.UTF_8,
+                    messageContext);
             extractAndSetPropertyAndRegistryResource(messageContext, jsonResponse, registry, accessTokenRegistryPath);
         } catch (IOException e) {
             synLog.error(e);
             throw new ConnectException(e, "Error while executing POST request to refresh the access token");
+        } catch (JSONException e) {
+            synLog.error(e);
+            throw new ConnectException(e, "Error while processing the response message");
         } finally {
             propertyKeySet.remove("Cache-Control");
             propertyKeySet.remove("Pragma");
@@ -144,7 +145,7 @@ public class RefreshAccessToken extends AbstractConnector {
     protected void extractAndSetPropertyAndRegistryResource(MessageContext messageContext,
                                                             String jsonResponse,
                                                             Registry registry, String accessTokenRegistryPath)
-            throws IOException, ConnectException {
+            throws IOException, ConnectException, JSONException {
         JSONObject jsonObject = new JSONObject(jsonResponse);
 
         String accessToken = jsonObject.getString("access_token");
@@ -160,44 +161,6 @@ public class RefreshAccessToken extends AbstractConnector {
         if(StringUtils.isNotEmpty(accessToken)) {
             registry.newNonEmptyResource(accessTokenRegistryPath, false, "text/plain", systemTime, "timestamp");
             registry.updateResource(accessTokenRegistryPath, accessToken);
-        }
-    }
-
-    private String sendPost(MessageContext messageContext) throws IOException, ConnectException {
-
-        String tokenEndpoint = messageContext.getProperty(PROPERTY_PREFIX + "tokenEndpointUrl").toString();
-        byte[] postData = getPostData(messageContext).getBytes( StandardCharsets.UTF_8 );
-        URL tokenEndpointUrl = new URL(tokenEndpoint);
-        HttpURLConnection connection = (HttpURLConnection) tokenEndpointUrl.openConnection();
-        try {
-            connection.setDoOutput(true);
-            connection.setRequestMethod("POST");
-            connection.setRequestProperty("Content-Type", "application/x-www-form-urlencoded");
-            try (DataOutputStream wr = new DataOutputStream(connection.getOutputStream())) {
-                wr.write(postData);
-            }
-            if (Pattern.matches("4[0-9][0-9]", String.valueOf(connection.getResponseCode()))) {
-                throw new ConnectException("Refresh call returned HTTP Status code " +
-                        connection.getResponseCode() + ". " +
-                        connection.getResponseMessage());
-            }
-            if (connection.getResponseMessage() == null) {
-                throw new ConnectException("Empty response received for refresh access token call");
-            } else {
-                try (BufferedReader br = new BufferedReader(
-                        new InputStreamReader(connection.getInputStream()))) {
-                    StringBuilder content;
-                    String line;
-                    content = new StringBuilder();
-                    while ((line = br.readLine()) != null) {
-                        content.append(line);
-                        content.append(System.lineSeparator());
-                    }
-                    return content.toString();
-                }
-            }
-        } finally {
-            connection.disconnect();
         }
     }
 }
