@@ -61,7 +61,7 @@ public class HttpRequestHashGenerator implements DigestGenerator {
     /**
      * This value can be specified for the headersToExcludeInHash property to avoid all the headers when caching.
      */
-    private static final String EXCLUDE_ALL_VAL = "*";
+    private static final String ALL_HEADER_VAL = "*";
 
     private final String charsetName = "UnicodeBigUnmarked";
 
@@ -75,7 +75,7 @@ public class HttpRequestHashGenerator implements DigestGenerator {
      * {@inheritDoc}
      */
     public String getDigest(MessageContext msgContext) throws CachingException {
-        boolean allHeaders = EXCLUDE_ALL_VAL.equals(headers[0]);
+        boolean allHeaders = ALL_HEADER_VAL.equals(headers[0]);
         String method = (String) msgContext.getProperty(Constants.Configuration.HTTP_METHOD);
         boolean isGet = msgContext.isDoingREST() && (PassThroughConstants.HTTP_GET.equals(method) ||
                 PassThroughConstants.HTTP_DELETE.equals(method) ||
