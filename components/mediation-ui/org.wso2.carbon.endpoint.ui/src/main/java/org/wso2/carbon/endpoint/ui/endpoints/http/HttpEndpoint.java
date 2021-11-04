@@ -19,13 +19,15 @@ import org.apache.axiom.om.OMElement;
 import org.apache.commons.lang.StringUtils;
 import org.apache.synapse.config.xml.endpoints.DefinitionFactory;
 import org.apache.synapse.config.xml.endpoints.EndpointFactory;
+import org.apache.synapse.endpoints.BasicAuthConfiguredHTTPEndpoint;
 import org.apache.synapse.endpoints.HTTPEndpoint;
 import org.apache.synapse.endpoints.OAuthConfiguredHTTPEndpoint;
 import org.apache.synapse.endpoints.Template;
-import org.apache.synapse.endpoints.oauth.AuthorizationCodeHandler;
-import org.apache.synapse.endpoints.oauth.ClientCredentialsHandler;
-import org.apache.synapse.endpoints.oauth.OAuthConstants;
-import org.apache.synapse.endpoints.oauth.PasswordCredentialsHandler;
+import org.apache.synapse.endpoints.auth.basicauth.BasicAuthHandler;
+import org.apache.synapse.endpoints.auth.oauth.AuthorizationCodeHandler;
+import org.apache.synapse.endpoints.auth.oauth.ClientCredentialsHandler;
+import org.apache.synapse.endpoints.auth.AuthConstants;
+import org.apache.synapse.endpoints.auth.oauth.PasswordCredentialsHandler;
 import org.wso2.carbon.endpoint.ui.endpoints.Endpoint;
 import org.wso2.carbon.endpoint.ui.util.EndpointConfigurationHelper;
 
@@ -73,6 +75,10 @@ public class HttpEndpoint extends Endpoint {
     private String username;
     private String password;
     private Map<String, String> requestParametersMap;
+
+    // basic auth related configs
+    private String basicAuthUsername;
+    private String basicAuthPassword;
 
     private String description = "";
     private String properties;
@@ -149,9 +155,25 @@ public class HttpEndpoint extends Endpoint {
         return password;
     }
 
+    public String getBasicAuthUsername() {
+        return basicAuthUsername;
+    }
+
+    public String getBasicAuthPassword() {
+        return basicAuthPassword;
+    }
+
     public void setPassword(String password) {
 
         this.password = password;
+    }
+
+    public void setBasicAuthUsername(String basicAuthUsername) {
+        this.basicAuthUsername = basicAuthUsername;
+    }
+
+    public void setBasicAuthPassword(String basicAuthPassword) {
+        this.basicAuthPassword = basicAuthPassword;
     }
 
     public void setUriTemplate(String template) {
@@ -406,36 +428,48 @@ public class HttpEndpoint extends Endpoint {
             httpElement.addAttribute(fac.createOMAttribute("method", nullNS, "options"));
         }
 
-        if (!StringUtils.isEmpty(getClientId())) {
+        if (!StringUtils.isEmpty(getClientId()) && !"null".equals(getClientId())) {
             // oauth configuration
-            OMElement authentication = fac.createOMElement(OAuthConstants.AUTHENTICATION, synNS);
-            OMElement oauth = fac.createOMElement(OAuthConstants.OAUTH, synNS);
+            OMElement authentication = fac.createOMElement(AuthConstants.AUTHENTICATION, synNS);
+            OMElement oauth = fac.createOMElement(AuthConstants.OAUTH, synNS);
             authentication.addChild(oauth);
             if (isPasswordGrant()) {
-                OMElement passwordCredentials = fac.createOMElement(OAuthConstants.PASSWORD_CREDENTIALS, synNS);
+                OMElement passwordCredentials = fac.createOMElement(AuthConstants.PASSWORD_CREDENTIALS, synNS);
                 serializeOAuthCommonParameters(passwordCredentials, getClientId(), getClientSecret(), getTokenURL());
-                OMElement username = fac.createOMElement(OAuthConstants.OAUTH_USERNAME, synNS);
+                OMElement username = fac.createOMElement(AuthConstants.OAUTH_USERNAME, synNS);
                 username.setText(getUsername());
                 passwordCredentials.addChild(username);
-                OMElement password = fac.createOMElement(OAuthConstants.OAUTH_PASSWORD, synNS);
+                OMElement password = fac.createOMElement(AuthConstants.OAUTH_PASSWORD, synNS);
                 password.setText(getPassword());
                 passwordCredentials.addChild(password);
                 serializeOAuthRequestParameters(passwordCredentials, getRequestParametersMap());
                 oauth.addChild(passwordCredentials);
             } else if (isAuthorizationCodeGrant()) {
-                OMElement authCode = fac.createOMElement(OAuthConstants.AUTHORIZATION_CODE, synNS);
+                OMElement authCode = fac.createOMElement(AuthConstants.AUTHORIZATION_CODE, synNS);
                 serializeOAuthCommonParameters(authCode, getClientId(), getClientSecret(), getTokenURL());
-                OMElement refreshToken = fac.createOMElement(OAuthConstants.OAUTH_REFRESH_TOKEN, synNS);
+                OMElement refreshToken = fac.createOMElement(AuthConstants.OAUTH_REFRESH_TOKEN, synNS);
                 refreshToken.setText(getRefreshToken());
                 authCode.addChild(refreshToken);
                 serializeOAuthRequestParameters(authCode, getRequestParametersMap());
                 oauth.addChild(authCode);
             } else {
-                OMElement clientCredentials = fac.createOMElement(OAuthConstants.CLIENT_CREDENTIALS, synNS);
+                OMElement clientCredentials = fac.createOMElement(AuthConstants.CLIENT_CREDENTIALS, synNS);
                 serializeOAuthCommonParameters(clientCredentials, getClientId(), getClientSecret(), getTokenURL());
                 serializeOAuthRequestParameters(clientCredentials, getRequestParametersMap());
                 oauth.addChild(clientCredentials);
             }
+            httpElement.addChild(authentication);
+        } else if (isBasicAuthentication()) {
+            // basic auth configuration
+            OMElement authentication = fac.createOMElement(AuthConstants.AUTHENTICATION, synNS);
+            OMElement basicAuth = fac.createOMElement(AuthConstants.BASIC_AUTH, synNS);
+            authentication.addChild(basicAuth);
+            OMElement username = fac.createOMElement(AuthConstants.BASIC_AUTH_USERNAME, synNS);
+            username.setText(getBasicAuthUsername());
+            basicAuth.addChild(username);
+            OMElement password = fac.createOMElement(AuthConstants.BASIC_AUTH_PASSWORD, synNS);
+            password.setText(getBasicAuthPassword());
+            basicAuth.addChild(password);
             httpElement.addChild(authentication);
         }
 
@@ -627,6 +661,10 @@ public class HttpEndpoint extends Endpoint {
                 setTokenURL(handler.getTokenUrl());
                 setRequestParametersMap(handler.getRequestParametersMap());
             }
+        } else if (httpEndpoint instanceof BasicAuthConfiguredHTTPEndpoint) {
+            BasicAuthHandler handler = ((BasicAuthConfiguredHTTPEndpoint) httpEndpoint).getBasicAuthHandler();
+            setBasicAuthUsername(handler.getUsername());
+            setBasicAuthPassword(handler.getPassword());
         }
     }
 
@@ -640,9 +678,9 @@ public class HttpEndpoint extends Endpoint {
                                                         Map<String, String> requestParametersMap) {
 
         if (requestParametersMap != null && requestParametersMap.size() > 0) {
-            OMElement requestParameters = fac.createOMElement(OAuthConstants.REQUEST_PARAMETERS, synNS);
+            OMElement requestParameters = fac.createOMElement(AuthConstants.REQUEST_PARAMETERS, synNS);
             for (Map.Entry<String, String> entry : requestParametersMap.entrySet()) {
-                OMElement parameter = fac.createOMElement(OAuthConstants.REQUEST_PARAMETER, synNS);
+                OMElement parameter = fac.createOMElement(AuthConstants.REQUEST_PARAMETER, synNS);
                 parameter.addAttribute("name", entry.getKey(), nullNS);
                 parameter.setText(entry.getValue());
                 requestParameters.addChild(parameter);
@@ -662,13 +700,13 @@ public class HttpEndpoint extends Endpoint {
     private static void serializeOAuthCommonParameters(OMElement oauthCredentials, String clientId,
                                                        String clientSecret, String tokenURL) {
 
-        OMElement clientIdElement = fac.createOMElement(OAuthConstants.OAUTH_CLIENT_ID, synNS);
+        OMElement clientIdElement = fac.createOMElement(AuthConstants.OAUTH_CLIENT_ID, synNS);
         clientIdElement.setText(clientId);
         oauthCredentials.addChild(clientIdElement);
-        OMElement clientSecretElement = fac.createOMElement(OAuthConstants.OAUTH_CLIENT_SECRET, synNS);
+        OMElement clientSecretElement = fac.createOMElement(AuthConstants.OAUTH_CLIENT_SECRET, synNS);
         clientSecretElement.setText(clientSecret);
         oauthCredentials.addChild(clientSecretElement);
-        OMElement tokenUrlElement = fac.createOMElement(OAuthConstants.TOKEN_API_URL, synNS);
+        OMElement tokenUrlElement = fac.createOMElement(AuthConstants.TOKEN_API_URL, synNS);
         tokenUrlElement.setText(tokenURL);
         oauthCredentials.addChild(tokenUrlElement);
     }
@@ -691,5 +729,10 @@ public class HttpEndpoint extends Endpoint {
     private boolean isAuthorizationCodeGrant() {
 
         return StringUtils.isNotBlank(refreshToken) && !"null".equals(refreshToken);
+    }
+
+    private boolean isBasicAuthentication() {
+        return !StringUtils.isEmpty(getBasicAuthUsername()) && !"null".equals(getBasicAuthUsername())
+                && !StringUtils.isEmpty(getBasicAuthPassword()) && !"null".equals(getBasicAuthPassword());
     }
 }

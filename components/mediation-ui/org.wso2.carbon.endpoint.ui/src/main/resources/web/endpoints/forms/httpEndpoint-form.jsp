@@ -212,6 +212,9 @@
     String tokenURL = "";
     String requestParametersMap = "";
 
+    String basicAuthUsername = "";
+    String basicAuthPassword = "";
+
     if (endpoint != null) {
         // Endpoint Name
         if (endpoint.getEndpointName() != null) {
@@ -334,6 +337,10 @@
         password = endpoint.getPassword();
         tokenURL = endpoint.getTokenURL();
         requestParametersMap = endpoint.getRequestParametersAsString();
+
+        // basic auth
+        basicAuthUsername = endpoint.getBasicAuthUsername();
+        basicAuthPassword = endpoint.getBasicAuthPassword();
 
     } else {
         if (isFromTemplateEditor) { // set default variables to template fields
@@ -674,6 +681,14 @@
                   cols="100" rows="3"><%=description%>
         </textarea>
     </td>
+    </tr>
+    <tr style="display:none;">
+        <td>
+            <input type="text" id="basicAuthUsername" name="basicAuthUsername" value="<%=basicAuthUsername%>"></input>
+        </td>
+        <td>
+            <input type="text" id="basicAuthPassword" name="basicAuthPassword" value="<%=basicAuthPassword%>"></input>
+        </td>
     </tr>
     <tr style="display:none;">
         <td>
