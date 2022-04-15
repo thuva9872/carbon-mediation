@@ -35,8 +35,8 @@
 
 <link type="text/css" href="../dialog/js/jqueryui/tabs/ui.all.css" rel="stylesheet"/>
 <link type="text/css" href="css/customStyle.css" rel="stylesheet"/>
-<script type="text/javascript" src="../dialog/js/jqueryui/tabs/jquery-1.2.6.min.js"></script>
-<script type="text/javascript" src="../dialog/js/jqueryui/tabs/jquery-ui-1.6.custom.min.js"></script>
+<script type="text/javascript" src="../dialog/js/jqueryui/tabs/jquery-3.6.0.min.js"></script>
+<script type="text/javascript" src="../dialog/js/jqueryui/tabs/jquery-ui-1.13.0.custom.min.js"></script>
 <script type="text/javascript" src="../dialog/js/jqueryui/tabs/jquery.cookie.js"></script>
 
 
@@ -61,9 +61,9 @@
             }
         });
 
-        $myTabs.tabs('select', 0);
+        $myTabs.tabs('option', 'active', 0);
         if (emtpyEntries) {
-            $myTabs.tabs('select', 1);
+            $myTabs.tabs('option', 'active', 1);
         }
     });
 </script>
