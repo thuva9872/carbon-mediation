@@ -54,7 +54,7 @@
 
 <script type="text/javascript" src="../dialog/js/jqueryui/tabs/jquery-3.6.0.min.js"></script>
 
-<script type="text/javascript" src="../dialog/js/jqueryui/tabs/jquery-ui-1.13.0.custom.min.js"></script>
+<script type="text/javascript" src="../dialog/js/jqueryui/tabs/jquery-ui-1.13.1.custom.min.js"></script>
 <script type="text/javascript" src="../dialog/js/jqueryui/tabs/jquery.cookie.js"></script>
 
 <script type="text/javascript" src="js/jquery-1.10.2.min.js"></script>
