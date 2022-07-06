@@ -18,86 +18,135 @@
 
 package org.wso2.carbon.integrator.core.handler;
 
+import org.apache.axis2.Constants;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
-import org.apache.http.protocol.HTTP;
 import org.apache.synapse.AbstractSynapseHandler;
 import org.apache.synapse.MessageContext;
 import org.apache.synapse.SynapseException;
 import org.apache.synapse.core.axis2.Axis2MessageContext;
-import org.apache.synapse.core.axis2.Axis2Sender;
-import org.apache.synapse.mediators.builtin.SendMediator;
-import org.apache.synapse.transport.passthru.core.PassThroughSenderManager;
+import org.apache.synapse.transport.passthru.PassThroughConstants;
+import org.apache.synapse.transport.passthru.util.RelayUtils;
+import org.wso2.carbon.dataservices.core.odata.ODataServiceHandler;
+import org.wso2.carbon.dataservices.core.odata.ODataServiceRegistry;
 import org.wso2.carbon.integrator.core.Utils;
-import org.wso2.carbon.webapp.mgt.WebApplication;
+import org.wso2.carbon.utils.multitenancy.MultitenantConstants;
 
-import java.util.Set;
-import java.util.TreeMap;
+import java.io.IOException;
+import javax.xml.stream.XMLStreamException;
 
 /**
- * This handler is written to dispatch messages to tomcat servlet transport.
+ * This handler is written to process incoming messages to the passthrough endpoint.
  */
 public class IntegratorSynapseHandler extends AbstractSynapseHandler {
 
     private static final Log log = LogFactory.getLog(IntegratorSynapseHandler.class);
-
-    public IntegratorSynapseHandler() {
-        this.sendMediator = new SendMediator();
-    }
-
-    private SendMediator sendMediator;
-    private PassThroughSenderManager passThroughSenderManager = PassThroughSenderManager.getInstance();
-
-    private static final String MESSAGE_DISPATCHED = "MessageDispatched";
-
-    private static final String RESPONSE_WRITTEN = "RESPONSE_WRITTEN";
+    private static final String IS_ODATA_SERVICE = "IsODataService";
+    private static final String TRANSPORT_IN_URL = "TransportInURL";
+    private static final String ODATA_SERVICE = "/odata/";
 
     @Override
     public boolean handleRequestInFlow(MessageContext messageContext) {
-        boolean isPreserveHeadersContained = false;
         try {
             org.apache.axis2.context.MessageContext axis2MessageContext =
                     ((Axis2MessageContext) messageContext).getAxis2MessageContext();
-            Object isODataService = axis2MessageContext.getProperty("IsODataService");
+            Object isODataService = axis2MessageContext.getProperty(IS_ODATA_SERVICE);
             // In this if block we are skipping proxy services, inbound related message contexts & api.
-            if (axis2MessageContext.getProperty("TransportInURL") != null && isODataService != null ) {
-                String uri = axis2MessageContext.getProperty("TransportInURL").toString();
-                //OData web apps related logic
-                WebApplication webApplication = Utils.getStartedWebapp(uri);
-                if (webApplication != null) {
-                    String protocol = (String) messageContext.getProperty("TRANSPORT_IN_NAME");
-                    String host;
-                    Object headers = axis2MessageContext.getProperty("TRANSPORT_HEADERS");
-                    if (headers instanceof TreeMap) {
-                        host = Utils.getHostname((String) ((TreeMap) headers).get("Host"));
-                        isPreserveHeadersContained = true;
-                        String endpoint = protocol + "://" + host + ":" + Utils.getProtocolPort(protocol);
-                        return dispatchMessage(endpoint, uri, messageContext);
-                    }
-                }
+            if (axis2MessageContext.getProperty(TRANSPORT_IN_URL) != null && isODataService != null) {
+                RelayUtils.buildMessage(axis2MessageContext);
+                ODataServletRequest request = new ODataServletRequest(axis2MessageContext);
+                ODataServletResponse response = new ODataServletResponse(axis2MessageContext);
+                processServletRequest(request, response);
+                streamResponseBack(response, messageContext, axis2MessageContext);
             }
-            return true;
-        } catch (Exception e) {
+        } catch (IOException | XMLStreamException e) {
             this.handleException("Error occurred in integrator handler.", e, messageContext);
-            return true;
-        } finally {
-            if (isPreserveHeadersContained) {
-                if (passThroughSenderManager != null &&
-                        passThroughSenderManager.getSharedPassThroughHttpSender() != null) {
-                    try {
-                        passThroughSenderManager.getSharedPassThroughHttpSender()
-                                .removePreserveHttpHeader(HTTP.USER_AGENT);
-                        // This catch is added when there is no preserve headers in the PassthoughHttpSender.
-                    } catch (ArrayIndexOutOfBoundsException e) {
-                        if (log.isDebugEnabled()) {
-                            log.debug(
-                                    "ArrayIndexOutOfBoundsException exception occurred, when removing preserve " +
-                                            "headers.");
-                        }
-                    }
-                }
-            }
         }
+        return true;
+    }
+
+    /**
+     * This method initiates processing the servlet request.
+     *
+     * @param request  OData Servlet request.
+     * @param response OData Servlet response.
+     */
+    private void processServletRequest(ODataServletRequest request, ODataServletResponse response) {
+        String[] serviceParams = request.getRequestURI().split(ODATA_SERVICE)[1].split("/");
+        try {
+            String domain = "";
+            String serviceRootPath = "";
+            String serviceKey = "";
+            if (serviceParams[0].equals("t")) {
+                domain = serviceParams[1];
+                serviceRootPath = "/" + serviceParams[2] + "/" + serviceParams[3];
+                serviceKey = serviceParams[2] + serviceParams[3];
+            } else {
+                domain = MultitenantConstants.SUPER_TENANT_DOMAIN_NAME;
+                serviceRootPath = "/" + serviceParams[0] + "/" + serviceParams[1];
+                serviceKey = serviceParams[0] + serviceParams[1];
+            }
+            ODataServiceRegistry registry = ODataServiceRegistry.getInstance();
+            ODataServiceHandler oDataServiceHandler = registry.getServiceHandler(serviceKey, domain);
+            process(request, response, serviceRootPath, oDataServiceHandler);
+        } catch (ArrayIndexOutOfBoundsException e) {
+            if (log.isDebugEnabled()) {
+                log.debug("ArrayIndexOutOfBoundsException exception occurred, when accessing the service parameters "
+                                  + "from the request. " + e);
+            }
+            response.setStatus(org.wso2.carbon.integrator.core.Constants.BAD_REQUEST);
+        }
+    }
+
+    /**
+     * This method will process the servlet request and builds the response.
+     *
+     * @param request             OData Servlet request.
+     * @param response            OData Servlet response.
+     * @param serviceRootPath     Path of the request URL.
+     * @param oDataServiceHandler Service handler to process the Servlet request and the response.
+     */
+    private void process(ODataServletRequest request, ODataServletResponse response,
+                         String serviceRootPath, ODataServiceHandler oDataServiceHandler) {
+        if (oDataServiceHandler != null) {
+            Thread streamThread = new Thread(() -> {
+                try {
+                    oDataServiceHandler.process(request, response, serviceRootPath);
+                } catch (Exception e) {
+                    if (log.isDebugEnabled()) {
+                        log.debug("Failed to process the servlet request. " + e);
+                    }
+                    throw new SynapseException("Error occurred while processing the request.", e);
+                } finally {
+                    response.flushOutputStream();
+                }
+            });
+            streamThread.start();
+        } else {
+            if (log.isDebugEnabled()) {
+                log.debug("Couldn't find the ODataService Handler for " + serviceRootPath + " Service.");
+            }
+            response.setStatus(org.wso2.carbon.integrator.core.Constants.NOT_IMPLEMENTED);
+        }
+    }
+
+    /**
+     * This method starts streaming the response from the server to the client.
+     *
+     * @param response       OData Servlet response.
+     * @param messageContext Message context.
+     * @throws XMLStreamException if unexpected processing errors occurred while building the message.
+     * @throws IOException        if any interrupted I/O operations occurred while building the message.
+     */
+    private void streamResponseBack(ODataServletResponse response, MessageContext messageContext,
+                                    org.apache.axis2.context.MessageContext axis2MessageContext)
+            throws XMLStreamException, IOException {
+        axis2MessageContext.setProperty(Constants.Configuration.MESSAGE_TYPE, org.wso2.carbon.integrator.core.Constants.TEXT_CONTENT_TYPE);
+        axis2MessageContext.removeProperty(PassThroughConstants.NO_ENTITY_BODY);
+        messageContext.setTo(null);
+        messageContext.setResponse(true);
+        ODataAxisEngine oDataAxisEngine = new ODataAxisEngine();
+        oDataAxisEngine.stream(axis2MessageContext, response);
     }
 
     @Override
@@ -107,30 +156,6 @@ public class IntegratorSynapseHandler extends AbstractSynapseHandler {
 
     @Override
     public boolean handleResponseInFlow(MessageContext messageContext) {
-
-        if ("true".equals(messageContext.getProperty(MESSAGE_DISPATCHED))) {
-            //remove the "MessageDispatched" property
-            Set keySet = messageContext.getPropertyKeySet();
-            keySet.remove(MESSAGE_DISPATCHED);
-
-            // In here, We are rewriting the location header which comes from the particular registered endpoints.
-            Object headers =
-                    ((Axis2MessageContext) messageContext).getAxis2MessageContext().getProperty("TRANSPORT_HEADERS");
-            if (headers instanceof TreeMap) {
-                String locationHeader = (String) ((TreeMap) headers).get("Location");
-                if (locationHeader != null) {
-                    Utils.rewriteLocationHeader(locationHeader, messageContext);
-                }
-            }
-
-            messageContext.setTo(null);
-            messageContext.setResponse(true);
-            Axis2MessageContext axis2smc = (Axis2MessageContext) messageContext;
-            org.apache.axis2.context.MessageContext axis2MessageCtx = axis2smc.getAxis2MessageContext();
-            axis2MessageCtx.getOperationContext().setProperty(RESPONSE_WRITTEN, "SKIP");
-            Axis2Sender.sendBack(messageContext);
-            return false;
-        }
         return true;
     }
 
@@ -145,45 +170,5 @@ public class IntegratorSynapseHandler extends AbstractSynapseHandler {
             msgContext.getServiceLog().error(msg, e);
         }
         throw new SynapseException(msg, e);
-    }
-
-    private void setREST_URL_POSTFIX(org.apache.axis2.context.MessageContext messageContext, String to) {
-        if (messageContext.getProperty("REST_URL_POSTFIX") != null) {
-            if (log.isDebugEnabled()) {
-                log.debug("message's REST_URL_POSTFIX is changing from " +
-                        messageContext.getProperty("REST_URL_POSTFIX") + " to " + to);
-            }
-            messageContext.setProperty("REST_URL_POSTFIX", to);
-        }
-    }
-
-    /**
-     * In this method we are dispatching the message to tomcat transport.
-     *
-     * @param endpoint       Endpoint
-     * @param uri            uri
-     * @param messageContext message context
-     * @return boolean
-     */
-    private boolean dispatchMessage(String endpoint, String uri, MessageContext messageContext) {
-        // Adding preserver Headers
-        if (passThroughSenderManager != null && passThroughSenderManager.getSharedPassThroughHttpSender() != null) {
-            try {
-                passThroughSenderManager.getSharedPassThroughHttpSender().addPreserveHttpHeader(HTTP.USER_AGENT);
-                // This catch is added when there is no preserve headers in the PassthoughHttpSender.
-            } catch (ArrayIndexOutOfBoundsException e) {
-                if (log.isDebugEnabled()) {
-                    log.debug("ArrayIndexOutOfBoundsException exception occurred, when adding preserve headers.");
-                }
-            }
-        }
-        if (log.isDebugEnabled()) {
-            log.debug("Dispatching message to " + uri);
-        }
-        messageContext.setProperty(MESSAGE_DISPATCHED, "true");
-        Utils.setIntegratorHeader(messageContext, uri);
-        setREST_URL_POSTFIX(((Axis2MessageContext) messageContext).getAxis2MessageContext(), uri);
-        sendMediator.setEndpoint(Utils.createEndpoint(endpoint, messageContext.getEnvironment()));
-        return sendMediator.mediate(messageContext);
     }
 }

@@ -2379,6 +2379,11 @@
                 <artifactId>xml-apis</artifactId>
                 <version>${xml.apis.version}</version>
             </dependency>
+            <dependency>
+                <groupId>org.wso2.carbon.data</groupId>
+                <artifactId>org.wso2.carbon.dataservices.core</artifactId>
+                <version>${carbon.dataservices.core.version}</version>
+            </dependency>
         </dependencies>
     </dependencyManagement>
     <properties>
@@ -2418,7 +2423,7 @@
         <carbon.identity.oauth.version>6.1.0</carbon.identity.oauth.version>
         <carbon.identity.oauth.imp.pkg.version>[6.1.0, 7.0.0)</carbon.identity.oauth.imp.pkg.version>
         <!--Axis2 versions-->
-        <orbit.version.axis2>1.6.1-wso2v40</orbit.version.axis2>
+        <orbit.version.axis2>1.6.1-wso2v40.10</orbit.version.axis2>
         <orbit.version.axis2.client>${orbit.version.axis2}</orbit.version.axis2.client>
         <axis2-transports.base.version>${orbit.version.axis2}</axis2-transports.base.version>
         <axis2.osgi.version.range>[1.6.1, 1.7.0)</axis2.osgi.version.range>
@@ -2572,6 +2577,7 @@
         <maven.bundle.plugin.version>3.2.0</maven.bundle.plugin.version>
         <project.scm.id>wso2-scm-server</project.scm.id>
         <xml.apis.version>1.4.01</xml.apis.version>
+        <carbon.dataservices.core.version>4.5.1469</carbon.dataservices.core.version>
     </properties>
 
     <pluginRepositories>
