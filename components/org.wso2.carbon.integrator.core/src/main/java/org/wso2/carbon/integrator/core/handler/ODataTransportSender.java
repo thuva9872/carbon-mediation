@@ -182,9 +182,11 @@ public class ODataTransportSender extends PassThroughHttpSender implements Trans
     private void initResponse(MessageContext msgContext, ODataServletResponse response, MessageFormatter formatter,
                               OMOutputFormat format, SourceResponse sourceResponse) {
         msgContext.setProperty(PassThroughConstants.HTTP_SC, response.getStatus());
-        if (response.getContentType() != null && response.getContentType().contains(org.wso2.carbon.integrator.core.Constants.JSON_CONTENT_TYPE)) {
+        if (response.getContentType() != null && response.getContentType().contains(
+                org.wso2.carbon.integrator.core.Constants.JSON_CONTENT_TYPE)) {
             msgContext.setProperty(CONTENT_TYPE, org.wso2.carbon.integrator.core.Constants.JSON_CONTENT_TYPE);
-        } else if (response.getContentType() != null && response.getContentType().contains(org.wso2.carbon.integrator.core.Constants.XML_CONTENT_TYPE)) {
+        } else if (response.getContentType() != null && response.getContentType().contains(
+                org.wso2.carbon.integrator.core.Constants.XML_CONTENT_TYPE)) {
             msgContext.setProperty(CONTENT_TYPE, org.wso2.carbon.integrator.core.Constants.XML_CONTENT_TYPE);
         }
         this.setContentType(msgContext, sourceResponse, formatter, format);
@@ -238,7 +240,8 @@ public class ODataTransportSender extends PassThroughHttpSender implements Trans
      */
     private boolean isInvalidResponse(ODataServletResponse response) {
         int statusCode = response.getStatus();
-        return statusCode != 0 && ((statusCode < 200 || statusCode >= 300) || statusCode == org.wso2.carbon.integrator.core.Constants.NO_CONTENT);
+        return statusCode != 0 && ((statusCode < 200 || statusCode >= 300)
+                || statusCode == org.wso2.carbon.integrator.core.Constants.NO_CONTENT);
     }
 
     /**

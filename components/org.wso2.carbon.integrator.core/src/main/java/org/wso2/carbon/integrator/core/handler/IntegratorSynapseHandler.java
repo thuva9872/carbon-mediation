@@ -106,8 +106,8 @@ public class IntegratorSynapseHandler extends AbstractSynapseHandler {
      * @param serviceRootPath     Path of the request URL.
      * @param oDataServiceHandler Service handler to process the Servlet request and the response.
      */
-    private void process(ODataServletRequest request, ODataServletResponse response,
-                         String serviceRootPath, ODataServiceHandler oDataServiceHandler) {
+    private void process(ODataServletRequest request, ODataServletResponse response, String serviceRootPath,
+                         ODataServiceHandler oDataServiceHandler) {
         if (oDataServiceHandler != null) {
             Thread streamThread = new Thread(() -> {
                 try {
@@ -141,7 +141,8 @@ public class IntegratorSynapseHandler extends AbstractSynapseHandler {
     private void streamResponseBack(ODataServletResponse response, MessageContext messageContext,
                                     org.apache.axis2.context.MessageContext axis2MessageContext)
             throws XMLStreamException, IOException {
-        axis2MessageContext.setProperty(Constants.Configuration.MESSAGE_TYPE, org.wso2.carbon.integrator.core.Constants.TEXT_CONTENT_TYPE);
+        axis2MessageContext.setProperty(Constants.Configuration.MESSAGE_TYPE,
+                                        org.wso2.carbon.integrator.core.Constants.TEXT_CONTENT_TYPE);
         axis2MessageContext.removeProperty(PassThroughConstants.NO_ENTITY_BODY);
         messageContext.setTo(null);
         messageContext.setResponse(true);
