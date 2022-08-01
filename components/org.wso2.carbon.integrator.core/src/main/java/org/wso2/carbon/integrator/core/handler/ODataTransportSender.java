@@ -32,6 +32,7 @@ import org.apache.axis2.transport.MessageFormatter;
 import org.apache.axis2.transport.TransportSender;
 import org.apache.axis2.transport.http.HTTPConstants;
 import org.apache.commons.io.IOUtils;
+import org.apache.commons.lang.StringUtils;
 import org.apache.http.nio.NHttpServerConnection;
 import org.apache.http.protocol.HTTP;
 import org.apache.synapse.SynapseException;
@@ -48,7 +49,6 @@ import org.apache.synapse.transport.passthru.util.PassThroughTransportUtils;
 import org.apache.synapse.transport.passthru.util.SourceResponseFactory;
 import org.wso2.caching.CachingConstants;
 import org.wso2.caching.digest.DigestGenerator;
-import org.wso2.carbon.integrator.core.Utils;
 
 import java.io.IOException;
 import java.io.OutputStream;
@@ -183,11 +183,11 @@ public class ODataTransportSender extends PassThroughHttpSender implements Trans
                               OMOutputFormat format, SourceResponse sourceResponse) {
         msgContext.setProperty(PassThroughConstants.HTTP_SC, response.getStatus());
         if (response.getContentType() != null && response.getContentType().contains(
-                org.wso2.carbon.integrator.core.Constants.JSON_CONTENT_TYPE)) {
-            msgContext.setProperty(CONTENT_TYPE, org.wso2.carbon.integrator.core.Constants.JSON_CONTENT_TYPE);
+                HTTPConstants.MEDIA_TYPE_APPLICATION_JSON)) {
+            msgContext.setProperty(CONTENT_TYPE, HTTPConstants.MEDIA_TYPE_APPLICATION_JSON);
         } else if (response.getContentType() != null && response.getContentType().contains(
-                org.wso2.carbon.integrator.core.Constants.XML_CONTENT_TYPE)) {
-            msgContext.setProperty(CONTENT_TYPE, org.wso2.carbon.integrator.core.Constants.XML_CONTENT_TYPE);
+                HTTPConstants.MEDIA_TYPE_APPLICATION_XML)) {
+            msgContext.setProperty(CONTENT_TYPE, HTTPConstants.MEDIA_TYPE_APPLICATION_XML);
         }
         this.setContentType(msgContext, sourceResponse, formatter, format);
         sourceResponse.setStatus(response.getStatus());
@@ -205,12 +205,12 @@ public class ODataTransportSender extends PassThroughHttpSender implements Trans
     private boolean setContent(org.apache.axis2.context.MessageContext axis2MessageContext,
                                ODataServletResponse response) throws IOException {
         if (isInvalidResponse(response) && !response.startStream()) {
-            setMessageEnvelope(axis2MessageContext, "");
+            setMessageEnvelope(axis2MessageContext, StringUtils.EMPTY);
             response.forceComplete();
             return true;
         }
         String content = response.getContentAsString();
-        if (response.startStream() && !content.isEmpty()) {
+        if (response.startStream() && StringUtils.isNotEmpty(content)) {
             setMessageEnvelope(axis2MessageContext, content);
             return true;
         }
@@ -254,7 +254,7 @@ public class ODataTransportSender extends PassThroughHttpSender implements Trans
         OMFactory factory = OMAbstractFactory.getOMFactory();
         OMElement textElement = factory.createOMElement(new QName("http://ws.apache.org/commons/ns/payload", "text"));
         if (content == null) {
-            content = "";
+            content = StringUtils.EMPTY;
         }
         textElement.setText(content);
         return textElement;

@@ -21,9 +21,10 @@ package org.wso2.carbon.integrator.core.handler;
 import org.apache.axiom.om.OMElement;
 import org.apache.axis2.Constants;
 import org.apache.axis2.context.MessageContext;
+import org.apache.axis2.transport.http.HTTPConstants;
 import org.apache.commons.collections4.iterators.IteratorEnumeration;
+import org.apache.commons.lang.StringUtils;
 import org.apache.synapse.commons.json.JsonUtil;
-import org.wso2.carbon.integrator.core.Utils;
 
 import java.io.BufferedReader;
 import java.io.ByteArrayInputStream;
@@ -57,6 +58,8 @@ import javax.servlet.http.Part;
 public class ODataServletRequest implements HttpServletRequest {
 
     private MessageContext axis2MessageContext;
+
+    private static final String DEFAULT_CONTEXT_PATH = "/odata";
 
     public ODataServletRequest(MessageContext axis2MessageContext) {
         this.axis2MessageContext = axis2MessageContext;
@@ -144,7 +147,7 @@ public class ODataServletRequest implements HttpServletRequest {
      */
     @Override
     public String getContextPath() {
-        return "/odata";
+        return DEFAULT_CONTEXT_PATH;
     }
 
     /**
@@ -209,7 +212,7 @@ public class ODataServletRequest implements HttpServletRequest {
      */
     @Override
     public String getServletPath() {
-        return "";
+        return StringUtils.EMPTY;
     }
 
     @Override
@@ -317,11 +320,11 @@ public class ODataServletRequest implements HttpServletRequest {
             String contentType = (String) axis2MessageContext.getProperty(Constants.Configuration.CONTENT_TYPE);
             if (contentType == null) {
                 return new RequestServletInputStream(new ByteArrayInputStream(content.toString().getBytes()));
-            } else if (contentType.contains(org.wso2.carbon.integrator.core.Constants.JSON_CONTENT_TYPE)) {
+            } else if (contentType.contains(HTTPConstants.MEDIA_TYPE_APPLICATION_JSON)) {
                 ByteArrayOutputStream byteOutputStream = new ByteArrayOutputStream();
                 JsonUtil.writeAsJson(axis2MessageContext, byteOutputStream);
                 return new RequestServletInputStream(new ByteArrayInputStream(byteOutputStream.toByteArray()));
-            } else if (contentType.contains(org.wso2.carbon.integrator.core.Constants.XML_CONTENT_TYPE)) {
+            } else if (contentType.contains(HTTPConstants.MEDIA_TYPE_APPLICATION_XML)) {
                 return new RequestServletInputStream(new ByteArrayInputStream(content.toString().getBytes()));
             } else {
                 return new RequestServletInputStream(new ByteArrayInputStream(content.toString().getBytes()));

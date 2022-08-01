@@ -19,6 +19,7 @@
 package org.wso2.carbon.integrator.core.handler;
 
 import org.apache.axis2.Constants;
+import org.apache.commons.lang.StringUtils;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 import org.apache.synapse.AbstractSynapseHandler;
@@ -44,6 +45,8 @@ public class IntegratorSynapseHandler extends AbstractSynapseHandler {
     private static final String IS_ODATA_SERVICE = "IsODataService";
     private static final String TRANSPORT_IN_URL = "TransportInURL";
     private static final String ODATA_SERVICE = "/odata/";
+    private static final String DOMAIN_SEPERATOR = "t";
+    private static final String URL_SEPERATOR = "/";
 
     @Override
     public boolean handleRequestInFlow(MessageContext messageContext) {
@@ -72,18 +75,18 @@ public class IntegratorSynapseHandler extends AbstractSynapseHandler {
      * @param response OData Servlet response.
      */
     private void processServletRequest(ODataServletRequest request, ODataServletResponse response) {
-        String[] serviceParams = request.getRequestURI().split(ODATA_SERVICE)[1].split("/");
         try {
-            String domain = "";
-            String serviceRootPath = "";
-            String serviceKey = "";
-            if (serviceParams[0].equals("t")) {
+            String[] serviceParams = request.getRequestURI().split(ODATA_SERVICE)[1].split(URL_SEPERATOR);
+            String domain = StringUtils.EMPTY;
+            String serviceRootPath = StringUtils.EMPTY;
+            String serviceKey = StringUtils.EMPTY;
+            if (serviceParams[0].equals(DOMAIN_SEPERATOR)) {
                 domain = serviceParams[1];
-                serviceRootPath = "/" + serviceParams[2] + "/" + serviceParams[3];
+                serviceRootPath = URL_SEPERATOR + serviceParams[2] + URL_SEPERATOR + serviceParams[3];
                 serviceKey = serviceParams[2] + serviceParams[3];
             } else {
                 domain = MultitenantConstants.SUPER_TENANT_DOMAIN_NAME;
-                serviceRootPath = "/" + serviceParams[0] + "/" + serviceParams[1];
+                serviceRootPath = URL_SEPERATOR + serviceParams[0] + URL_SEPERATOR + serviceParams[1];
                 serviceKey = serviceParams[0] + serviceParams[1];
             }
             ODataServiceRegistry registry = ODataServiceRegistry.getInstance();
@@ -108,26 +111,26 @@ public class IntegratorSynapseHandler extends AbstractSynapseHandler {
      */
     private void process(ODataServletRequest request, ODataServletResponse response, String serviceRootPath,
                          ODataServiceHandler oDataServiceHandler) {
-        if (oDataServiceHandler != null) {
-            Thread streamThread = new Thread(() -> {
-                try {
-                    oDataServiceHandler.process(request, response, serviceRootPath);
-                } catch (Exception e) {
-                    if (log.isDebugEnabled()) {
-                        log.debug("Failed to process the servlet request. " + e);
-                    }
-                    throw new SynapseException("Error occurred while processing the request.", e);
-                } finally {
-                    response.flushOutputStream();
-                }
-            });
-            streamThread.start();
-        } else {
+        if (oDataServiceHandler == null) {
             if (log.isDebugEnabled()) {
                 log.debug("Couldn't find the ODataService Handler for " + serviceRootPath + " Service.");
             }
             response.setStatus(org.wso2.carbon.integrator.core.Constants.NOT_IMPLEMENTED);
+            return;
         }
+        Thread streamThread = new Thread(() -> {
+            try {
+                oDataServiceHandler.process(request, response, serviceRootPath);
+            } catch (Exception e) {
+                if (log.isDebugEnabled()) {
+                    log.debug("Failed to process the servlet request. " + e);
+                }
+                throw new SynapseException("Error occurred while processing the request " + request + ".", e);
+            } finally {
+                response.flushOutputStream();
+            }
+        });
+        streamThread.start();
     }
 
     /**
