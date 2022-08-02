@@ -29,7 +29,7 @@ import org.apache.commons.logging.LogFactory;
  * This class is used to invoke a message from the server to the client with streaming capabilities.
  */
 public class ODataAxisEngine extends AxisEngine {
-    private static final Log log = LogFactory.getLog(AxisEngine.class);
+    private static final Log LOG = LogFactory.getLog(ODataAxisEngine.class);
     private static ODataTransportSender sender;
 
     /**
@@ -40,8 +40,8 @@ public class ODataAxisEngine extends AxisEngine {
      * @throws AxisFault if any SOAP fault occurred while building or/and sending the message.
      */
     public void stream(MessageContext messageContext, ODataServletResponse response) throws AxisFault {
-        if (LoggingControl.debugLoggingAllowed && log.isTraceEnabled()) {
-            log.trace(messageContext.getLogIDString() + " send:" + messageContext.getMessageID());
+        if (LoggingControl.debugLoggingAllowed && LOG.isTraceEnabled()) {
+            LOG.trace(messageContext.getLogIDString() + " send:" + messageContext.getMessageID());
         }
         if (sender == null) {
             sender = new ODataTransportSender(messageContext.getConfigurationContext(),

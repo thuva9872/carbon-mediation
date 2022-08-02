@@ -28,8 +28,6 @@ public class Constants {
     public static final String DATASERVICE_JSON_FORMATTER = "dsJsonFormatter";
     public static final String PASSTHRU_JSON_BUILDER = "passthruJsonBuilder";
     public static final String PASSTHRU_JSON_FORMATTER = "passthruJsonFormatter";
-    public static final String JSON_CONTENT_TYPE = "application/json";
-    public static final String XML_CONTENT_TYPE = "application/xml";
     public static final String TEXT_CONTENT_TYPE = "text/plain";
     public static final int NO_CONTENT = 204;
     public static final int NOT_IMPLEMENTED = 501;

@@ -19,6 +19,7 @@
 package org.wso2.carbon.integrator.core.handler;
 
 import org.apache.axis2.context.MessageContext;
+import org.apache.commons.lang.StringUtils;
 import org.apache.http.protocol.HTTP;
 import org.apache.synapse.SynapseException;
 
@@ -277,7 +278,7 @@ public class ODataServletResponse implements HttpServletResponse {
         if (this.content != null) {
             return outputStream.readOutputStream(this.characterEncoding);
         }
-        return "";
+        return StringUtils.EMPTY;
     }
 
     @Override
@@ -385,7 +386,7 @@ public class ODataServletResponse implements HttpServletResponse {
          * @throws IOException if any unexpected I/O error occurred while reading the output stream.
          */
         private synchronized String readOutputStream(String characterEncoding) throws IOException {
-            String response = "";
+            String response = StringUtils.EMPTY;
             if (this.readWithoutLimit
                     || ((ByteArrayOutputStream) targetStream).size() > OUTPUT_STREAM_BUFFER_SIZE * 8) {
                 response = (characterEncoding != null ? ((ByteArrayOutputStream) targetStream).toString(
