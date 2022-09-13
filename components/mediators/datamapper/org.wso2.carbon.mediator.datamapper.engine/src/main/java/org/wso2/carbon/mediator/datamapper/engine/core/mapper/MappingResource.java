@@ -48,6 +48,11 @@ public class MappingResource {
     private Schema outputSchema;
     private String inputRootelement;
     private String outputRootelement;
+
+    public void setFunction(JSFunction function) {
+        this.function = function;
+    }
+
     private JSFunction function;
     private List<String> propertiesList;
 
