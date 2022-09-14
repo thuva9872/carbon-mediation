@@ -24,7 +24,7 @@
     </parent>
     <groupId>org.wso2.carbon.mediation</groupId>
     <artifactId>carbon-mediation</artifactId>
-    <version>4.7.30.33</version>
+    <version>4.7.30.34-SNAPSHOT</version>
     <packaging>pom</packaging>
     <name>WSO2 Carbon Mediation - Aggregator Pom</name>
     <url>http://wso2.org</url>
@@ -2389,7 +2389,7 @@
     <properties>
         <!-- Carbon mediation version -->
         <carbon.mediation.import.feature.version>${carbon.mediation.version}</carbon.mediation.import.feature.version>
-        <carbon.mediation.version>4.7.30.33</carbon.mediation.version>
+        <carbon.mediation.version>4.7.30.34-SNAPSHOT</carbon.mediation.version>
         <carbon.mediation.exp.pkg.version>${carbon.mediation.version}</carbon.mediation.exp.pkg.version>
         <carbon.mediation.imp.pkg.version>[4.7.0, 5.0.0)</carbon.mediation.imp.pkg.version>
         <!-- Carbon kernel version-->
@@ -2660,5 +2660,5 @@
             <url>https://maven.wso2.org/nexus/content/repositories/snapshots/</url>
         </snapshotRepository>
     </distributionManagement>
-<scm><url>https://github.com/wso2-support/carbon-mediation</url><developerConnection>scm:git:https://github.com/wso2-support/carbon-mediation</developerConnection><connection>scm:git:https://github.com/wso2-support/carbon-mediation</connection>  <tag>v4.7.30.33</tag>
+<scm><url>https://github.com/wso2-support/carbon-mediation</url><developerConnection>scm:git:https://github.com/wso2-support/carbon-mediation</developerConnection><connection>scm:git:https://github.com/wso2-support/carbon-mediation</connection>  <tag>HEAD</tag>
   </scm></project>
