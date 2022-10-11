@@ -59,8 +59,10 @@ public class IntegratorSynapseHandler extends AbstractSynapseHandler {
                 RelayUtils.buildMessage(axis2MessageContext);
                 ODataServletRequest request = new ODataServletRequest(axis2MessageContext);
                 ODataServletResponse response = new ODataServletResponse(axis2MessageContext);
-                processServletRequest(request, response);
-                streamResponseBack(response, messageContext, axis2MessageContext);
+                synchronized (this) {
+                    processServletRequest(request, response);
+                    streamResponseBack(response, messageContext, axis2MessageContext);
+                }
             }
         } catch (IOException | XMLStreamException e) {
             this.handleException("Error occurred in integrator handler.", e, messageContext);
