@@ -19,6 +19,17 @@
 <%@ taglib prefix="fmt" uri="http://java.sun.com/jsp/jstl/fmt" %>
 <%@ taglib uri="http://wso2.org/projects/carbon/taglibs/carbontags.jar" prefix="carbon" %>
 
+<script>
+    jQuery.browser = jQuery.browser || {};
+    (function () {
+        jQuery.browser.msie = false;
+        jQuery.browser.version = 0;
+        if (navigator.userAgent.match(/MSIE ([0-9]+)\./)) {
+            jQuery.browser.msie = true;
+            jQuery.browser.version = RegExp.$1;
+        }
+    })();
+</script>
 <script type="text/javascript" src="../yui/build/yahoo-dom-event/yahoo-dom-event.js"></script>
 <script type="text/javascript" src="../yui/build/container/container_core-min.js"></script>
 <script type="text/javascript" src="../yui/build/yahoo/yahoo-min.js"></script>
