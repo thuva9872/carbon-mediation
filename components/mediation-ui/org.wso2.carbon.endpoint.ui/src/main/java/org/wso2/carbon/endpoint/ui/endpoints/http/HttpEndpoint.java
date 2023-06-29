@@ -85,6 +85,10 @@ public class HttpEndpoint extends Endpoint {
 
     private boolean legacySupport = false;
 
+    private String connectionTimeout;
+    private String connectionRequestTimeout;
+    private String socketTimeout;
+
     public static String legacyPrefix = HTTPEndpoint.legacyPrefix;
 
     public String getUriTemplate() {
@@ -435,7 +439,8 @@ public class HttpEndpoint extends Endpoint {
             authentication.addChild(oauth);
             if (isPasswordGrant()) {
                 OMElement passwordCredentials = fac.createOMElement(AuthConstants.PASSWORD_CREDENTIALS, synNS);
-                serializeOAuthCommonParameters(passwordCredentials, getClientId(), getClientSecret(), getTokenURL());
+                serializeOAuthCommonParameters(passwordCredentials, getClientId(), getClientSecret(), getTokenURL(),
+                        connectionTimeout, connectionRequestTimeout, socketTimeout);
                 OMElement username = fac.createOMElement(AuthConstants.OAUTH_USERNAME, synNS);
                 username.setText(getUsername());
                 passwordCredentials.addChild(username);
@@ -446,7 +451,8 @@ public class HttpEndpoint extends Endpoint {
                 oauth.addChild(passwordCredentials);
             } else if (isAuthorizationCodeGrant()) {
                 OMElement authCode = fac.createOMElement(AuthConstants.AUTHORIZATION_CODE, synNS);
-                serializeOAuthCommonParameters(authCode, getClientId(), getClientSecret(), getTokenURL());
+                serializeOAuthCommonParameters(authCode, getClientId(), getClientSecret(), getTokenURL(),
+                        connectionTimeout, connectionRequestTimeout,socketTimeout);
                 OMElement refreshToken = fac.createOMElement(AuthConstants.OAUTH_REFRESH_TOKEN, synNS);
                 refreshToken.setText(getRefreshToken());
                 authCode.addChild(refreshToken);
@@ -454,7 +460,8 @@ public class HttpEndpoint extends Endpoint {
                 oauth.addChild(authCode);
             } else {
                 OMElement clientCredentials = fac.createOMElement(AuthConstants.CLIENT_CREDENTIALS, synNS);
-                serializeOAuthCommonParameters(clientCredentials, getClientId(), getClientSecret(), getTokenURL());
+                serializeOAuthCommonParameters(clientCredentials, getClientId(), getClientSecret(), getTokenURL(),
+                        connectionTimeout, connectionRequestTimeout,socketTimeout);
                 serializeOAuthRequestParameters(clientCredentials, getRequestParametersMap());
                 oauth.addChild(clientCredentials);
             }
@@ -642,6 +649,9 @@ public class HttpEndpoint extends Endpoint {
                 setRefreshToken(handler.getRefreshToken());
                 setTokenURL(handler.getTokenUrl());
                 setRequestParametersMap(handler.getRequestParametersMap());
+                setConnectionTimeout(String.valueOf(handler.getConnectionTimeout()));
+                setConnectionRequestTimeout(String.valueOf(handler.getConnectionRequestTimeout()));
+                setSocketTimeout(String.valueOf(handler.getSocketTimeout()));
             } else if (((OAuthConfiguredHTTPEndpoint) httpEndpoint)
                     .getOauthHandler() instanceof ClientCredentialsHandler) {
                 ClientCredentialsHandler handler =
@@ -650,6 +660,9 @@ public class HttpEndpoint extends Endpoint {
                 setClientSecret(handler.getClientSecret());
                 setTokenURL(handler.getTokenUrl());
                 setRequestParametersMap(handler.getRequestParametersMap());
+                setConnectionTimeout(String.valueOf(handler.getConnectionTimeout()));
+                setConnectionRequestTimeout(String.valueOf(handler.getConnectionRequestTimeout()));
+                setSocketTimeout(String.valueOf(handler.getSocketTimeout()));
             } else if (((OAuthConfiguredHTTPEndpoint) httpEndpoint)
                     .getOauthHandler() instanceof PasswordCredentialsHandler) {
                 PasswordCredentialsHandler handler =
@@ -660,6 +673,9 @@ public class HttpEndpoint extends Endpoint {
                 setUsername(handler.getUsername());
                 setTokenURL(handler.getTokenUrl());
                 setRequestParametersMap(handler.getRequestParametersMap());
+                setConnectionTimeout(String.valueOf(handler.getConnectionTimeout()));
+                setConnectionRequestTimeout(String.valueOf(handler.getConnectionRequestTimeout()));
+                setSocketTimeout(String.valueOf(handler.getSocketTimeout()));
             }
         } else if (httpEndpoint instanceof BasicAuthConfiguredHTTPEndpoint) {
             BasicAuthHandler handler = ((BasicAuthConfiguredHTTPEndpoint) httpEndpoint).getBasicAuthHandler();
@@ -698,7 +714,8 @@ public class HttpEndpoint extends Endpoint {
      * @param tokenURL         tokenURL used in OAuth config
      */
     private static void serializeOAuthCommonParameters(OMElement oauthCredentials, String clientId,
-                                                       String clientSecret, String tokenURL) {
+                                                       String clientSecret, String tokenURL, String connectionTimeout,
+                                                       String connectionRequestTimeout, String socketTimeout) {
 
         OMElement clientIdElement = fac.createOMElement(AuthConstants.OAUTH_CLIENT_ID, synNS);
         clientIdElement.setText(clientId);
@@ -709,6 +726,21 @@ public class HttpEndpoint extends Endpoint {
         OMElement tokenUrlElement = fac.createOMElement(AuthConstants.TOKEN_API_URL, synNS);
         tokenUrlElement.setText(tokenURL);
         oauthCredentials.addChild(tokenUrlElement);
+
+        OMElement connectionTimeoutElement = fac.createOMElement(AuthConstants.OAUTH_CONNECTION_TIMEOUT, synNS);
+        connectionTimeoutElement.setText(connectionTimeout);
+        oauthCredentials.addChild(connectionTimeoutElement);
+
+        OMElement connectionRequestTimeoutElement = fac.createOMElement(
+                    AuthConstants.OAUTH_CONNECTION_REQUEST_TIMEOUT, synNS);
+        connectionRequestTimeoutElement.setText(connectionRequestTimeout);
+        oauthCredentials.addChild(connectionRequestTimeoutElement);
+
+
+        OMElement socketTimeoutElement = fac.createOMElement(AuthConstants.OAUTH_SOCKET_TIMEOUT, synNS);
+        socketTimeoutElement.setText(socketTimeout);
+        oauthCredentials.addChild(socketTimeoutElement);
+
     }
 
     /**
@@ -734,5 +766,29 @@ public class HttpEndpoint extends Endpoint {
     private boolean isBasicAuthentication() {
         return !StringUtils.isEmpty(getBasicAuthUsername()) && !"null".equals(getBasicAuthUsername())
                 && !StringUtils.isEmpty(getBasicAuthPassword()) && !"null".equals(getBasicAuthPassword());
+    }
+
+    public String getConnectionTimeout() {
+        return connectionTimeout;
+    }
+
+    public void setConnectionTimeout(String connectionTimeout) {
+        this.connectionTimeout = connectionTimeout;
+    }
+
+    public String getConnectionRequestTimeout() {
+        return connectionRequestTimeout;
+    }
+
+    public void setConnectionRequestTimeout(String connectionRequestTimeout) {
+        this.connectionRequestTimeout = connectionRequestTimeout;
+    }
+
+    public String getSocketTimeout() {
+        return socketTimeout;
+    }
+
+    public void setSocketTimeout(String socketTimeout) {
+        this.socketTimeout = socketTimeout;
     }
 }
