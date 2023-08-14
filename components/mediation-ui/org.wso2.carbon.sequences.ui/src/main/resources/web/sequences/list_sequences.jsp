@@ -80,6 +80,7 @@
     SequenceInfo[] dynamicSequences = null;
     String pageNumberStr = request.getParameter("pageNumber");
     String dynamicPageNumberStr = request.getParameter("dynamicPageNumber");
+    String sequenceTabID = "#tabs-1";
     String sequenceSearchString = request.getParameter("sequenceSearchString");
     boolean isSuccessfulSearch = true;
     if (sequenceSearchString == null) {
@@ -584,7 +585,7 @@
                       page="list_sequences.jsp" pageNumberParameterName="pageNumber"
                       resourceBundle="org.wso2.carbon.sequences.ui.i18n.Resources"
                       prevKey="prev" nextKey="next"
-                      parameters="<%=\"\"%>"/>
+                      parameters="<%=sequenceTabID%>"/>
     <br>
     <carbon:itemGroupSelector selectAllInPageFunction="selectAllInThisPage(true)"
                               selectAllFunction="selectAllInAllPages()"
@@ -780,10 +781,11 @@
                       page="list_sequences.jsp" pageNumberParameterName="pageNumber"
                       resourceBundle="org.wso2.carbon.sequences.ui.i18n.Resources"
                       prevKey="prev" nextKey="next"
-                      parameters="<%=\"\"%>"/>
+                      parameters="<%=sequenceTabID%>"/>
 </div>
 <div id="tabs-2">
-    <% if ((dynamicSequences != null) && (dynamicSequences.length > 0)) { %>
+    <% sequenceTabID = "#tabs-2";
+    if ((dynamicSequences != null) && (dynamicSequences.length > 0)) { %>
     <p><fmt:message key="sequences.dynamic.text"/></p>
     <br/>
     <carbon:paginator pageNumber="<%=dynamicPageNumber%>"
@@ -792,7 +794,7 @@
                       pageNumberParameterName="dynamicPageNumber"
                       resourceBundle="org.wso2.carbon.sequences.ui.i18n.Resources"
                       prevKey="prev" nextKey="next"
-                      parameters="<%=\"\"%>"/>
+                      parameters="<%=sequenceTabID%>"/>
     <br/>
     <table class="styledLeft" cellspacing="1" id="dynamicSequencesTable">
         <thead>
@@ -840,7 +842,7 @@
                       pageNumberParameterName="dynamicPageNumber"
                       resourceBundle="org.wso2.carbon.sequences.ui.i18n.Resources"
                       prevKey="prev" nextKey="next"
-                      parameters="<%=\"\"%>"/>
+                      parameters="<%=sequenceTabID%>"/>
     <script type="text/javascript">
         alternateTableRows('dynamicSequencesTable', 'tableEvenRow', 'tableOddRow');
     </script>
