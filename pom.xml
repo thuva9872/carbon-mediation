@@ -2538,6 +2538,7 @@
         <com.googlecode.libphonenumber.version>7.4.2.wso2v1</com.googlecode.libphonenumber.version>
         <joda-time.version>2.9.4.wso2v1</joda-time.version>
         <google.guava.version>27.0-jre</google.guava.version>
+        <com.google.common.cache.pkg.version>[31.0, 33.0)</com.google.common.cache.pkg.version>
         <!-- publishEvent mediator versions -->
         <javax.xml.namespace.version>0.0.0</javax.xml.namespace.version>
         <org.apache.axiom.om.version>0.0.0</org.apache.axiom.om.version>
