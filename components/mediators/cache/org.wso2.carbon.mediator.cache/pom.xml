@@ -41,6 +41,10 @@
                         <Export-Package>
                             org.wso2.carbon.mediator.cache.*,
                         </Export-Package>
+                        <Import-Package>
+                            com.google.common.cache.*; version="${com.google.common.cache.pkg.version}",
+                            *;resolution:=optional
+                        </Import-Package>
                         <DynamicImport-Package>*</DynamicImport-Package>
                         <Fragment-Host>synapse-core</Fragment-Host>
                     </instructions>
