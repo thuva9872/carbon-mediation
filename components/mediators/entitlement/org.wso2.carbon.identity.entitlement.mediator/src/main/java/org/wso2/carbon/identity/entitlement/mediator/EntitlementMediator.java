@@ -31,6 +31,7 @@ import org.apache.axis2.AxisFault;
 import org.apache.axis2.context.ConfigurationContext;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
+import org.apache.synapse.commons.resolvers.ResolverFactory;
 import org.apache.synapse.ContinuationState;
 import org.apache.synapse.ManagedLifecycle;
 import org.apache.synapse.Mediator;
@@ -505,9 +506,9 @@ public class EntitlementMediator extends AbstractMediator implements ManagedLife
                 callback = new UTEntitlementCallbackHandler();
             }
 
-            String remoteServiceUrlResolved = remoteServiceUrl;
-            String remoteServiceUsernameResolved = remoteServiceUserName;
-            String remoteServicePasswordResolved = remoteServicePassword;
+            String remoteServiceUrlResolved = ResolverFactory.getInstance().getResolver(remoteServiceUrl).resolve();
+            String remoteServiceUsernameResolved = ResolverFactory.getInstance().getResolver(remoteServiceUserName).resolve();
+            String remoteServicePasswordResolved = ResolverFactory.getInstance().getResolver(remoteServicePassword).resolve();
 
             if (remoteServiceUrlKey != null && remoteServiceUrlKey.trim().length() > 0) {
                 remoteServiceUrlResolved = resolveRegistryEntryText(synEnv, remoteServiceUrlKey);
