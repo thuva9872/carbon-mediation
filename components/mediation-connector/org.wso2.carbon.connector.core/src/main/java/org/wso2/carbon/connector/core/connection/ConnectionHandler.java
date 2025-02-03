@@ -42,10 +42,11 @@ public class ConnectionHandler {
     // Stores connections/connection pools against connection code name
     // defined as <connector_name>:<connection_name>
     private final Map<String, Object> connectionMap;
-    private ConnectionFactory connectionFactory = null;
-    private Configuration configuration = null;
+    private final Map<String, ConnectionFactory> connectionFactoryMap;
+    private final Map<String, Configuration> configurationMap;
 
     private ReentrantLock lock = new ReentrantLock();
+    private ReentrantLock poolLock = new ReentrantLock();
 
     static {
         handler = new ConnectionHandler();
@@ -54,6 +55,8 @@ public class ConnectionHandler {
     private ConnectionHandler() {
 
         this.connectionMap = new ConcurrentHashMap<>();
+        this.connectionFactoryMap = new ConcurrentHashMap<>();
+        this.configurationMap = new ConcurrentHashMap<>();
     }
 
     /**
@@ -76,11 +79,25 @@ public class ConnectionHandler {
      */
     public void createConnection(String connector, String connectionName, ConnectionFactory factory,
                                  Configuration configuration) {
+        configurationMap.putIfAbsent(getCode(connector, connectionName), configuration);
+        connectionFactoryMap.putIfAbsent(getCode(connector, connectionName), factory);
+        String key = getCode(connector, connectionName);
+        ConnectionPool pool = (ConnectionPool) connectionMap.get(key);
 
-        this.connectionFactory = factory;
-        this.configuration = configuration;
-        ConnectionPool pool = new ConnectionPool(connectionFactory, configuration);
-        connectionMap.putIfAbsent(getCode(connector, connectionName), pool);
+        // Double-checked locking for thread safety
+        if (pool == null) {
+            poolLock.lock();
+            try {
+                pool = (ConnectionPool) connectionMap.get(key);  // Second check (inside lock)
+                if (pool == null) {
+                    log.info("Creating connection pool for " + connectionName);
+                    pool = new ConnectionPool(factory, configuration);
+                    connectionMap.putIfAbsent(key, pool);
+                }
+            } finally {
+                poolLock.unlock();  // Always release lock
+            }
+        }
     }
 
     /**
@@ -113,7 +130,8 @@ public class ConnectionHandler {
                 if (((ConnectionPool) connectionObj).isAgedTimeoutEnabled()) {
                     closeAgedConnectionPoolGracefully(connectorCode);
                     if (!connectionMap.containsKey(connectorCode)) {
-                        ConnectionPool pool = new ConnectionPool(connectionFactory, configuration);
+                        ConnectionPool pool = new ConnectionPool(connectionFactoryMap.get(connectorCode),
+                                configurationMap.get(connectorCode));
                         connectionMap.putIfAbsent(connectorCode, pool);
                     }
                 }
