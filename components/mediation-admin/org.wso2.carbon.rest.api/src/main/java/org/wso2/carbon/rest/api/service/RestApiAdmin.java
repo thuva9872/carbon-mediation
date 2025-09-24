@@ -1252,7 +1252,7 @@ public class RestApiAdmin extends AbstractServiceBusAdmin{
                 // Ensure the resolved path is within the carbon home directory
                 if (!canonicalRequestedPath.startsWith(canonicalCarbonHome)) {
                     log.error("Path traversal attempt detected. Requested path is outside carbon home: " + requestedPath);
-                    throw new SecurityException("Access to file outside carbon home directory is not allowed");
+                    throw new IOException("Access to file outside carbon home directory is not allowed");
                 }
                 
                 // Create URL with validated canonical path
