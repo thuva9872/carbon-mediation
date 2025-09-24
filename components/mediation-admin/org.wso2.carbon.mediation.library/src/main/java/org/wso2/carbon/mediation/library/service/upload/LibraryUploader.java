@@ -17,6 +17,7 @@ package org.wso2.carbon.mediation.library.service.upload;
 
 import org.apache.axis2.AxisFault;
 import org.apache.axis2.engine.AxisConfiguration;
+import org.apache.commons.lang.StringUtils;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 import org.wso2.carbon.core.AbstractAdmin;
@@ -53,15 +54,8 @@ public class LibraryUploader extends AbstractAdmin {
 
             for (LibraryFileItem libraryFile : fileItems) {
                 String fileName = libraryFile.getFileName();
-                if (fileName == null || fileName.equals(""))
-                    throw new AxisFault("Invalid file name");
-
-                if (fileName.endsWith(".zip")) {
-                    writeResource(libraryFile.getDataHandler(), carbonAppDirTemp, carbonAppDir,
-                            fileName);
-                } else {
-                    throw new AxisFault("Invalid file type : " + libraryFile.getFileType());
-                }
+                validFile(fileName, carbonAppDirTemp);
+                writeResource(libraryFile.getDataHandler(), carbonAppDirTemp, carbonAppDir, fileName);
             }
         } catch (Exception e) {
             String msg = "Error occurred while uploading Carbon App artifacts";
@@ -129,6 +123,36 @@ public class LibraryUploader extends AbstractAdmin {
             String msg = "Error while creating directory : " + path;
             log.error(msg);
             throw new Exception(msg);
+        }
+    }
+
+    private void validFile(String fileName, String tempPath) throws AxisFault {
+
+        if (StringUtils.isBlank(fileName)) {
+            throw new AxisFault("Invalid file name. File name is not available.");
+        }
+
+        String fileExtension = "";
+        int i = fileName.lastIndexOf('.');
+        if (i >= 0) { 
+            fileExtension = fileName.substring(i+1); 
+        }
+
+        if (!fileExtension.equals("zip")){
+            throw new AxisFault("Invalid file type : " + fileExtension);
+        }
+
+        String tempDirCanonical, tempFileCanonical;
+
+        try {
+            tempDirCanonical = new File(tempPath).getCanonicalPath();
+            tempFileCanonical = new File(tempPath, fileName).getCanonicalPath();
+        } catch (IOException e) {
+            throw new AxisFault("IOError: File name validation failed.", e);
+        }
+
+        if (!tempFileCanonical.startsWith(tempDirCanonical)) {
+            throw new AxisFault("Invalid file name. Attempt to create file outside of the designated directories.");
         }
     }
 
