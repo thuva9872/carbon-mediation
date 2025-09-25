@@ -56,6 +56,7 @@ import org.wso2.carbon.utils.NetworkUtils;
 import org.wso2.carbon.utils.multitenancy.MultitenantConstants;
 
 import java.io.BufferedReader;
+import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
@@ -64,6 +65,8 @@ import java.net.SocketException;
 import java.net.URL;
 import java.net.URLConnection;
 import java.nio.charset.Charset;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.util.*;
 import java.util.concurrent.locks.Lock;
 import javax.xml.namespace.QName;
@@ -1234,8 +1237,31 @@ public class RestApiAdmin extends AbstractServiceBusAdmin{
 
         URL url = new URL(resourcePath);
         if ("file".equals(url.getProtocol())) {
-            //create url to absolute path from relative path (relative to carbon home)
-            url = new URL(url.getProtocol() + ":" + CarbonUtils.getCarbonHome() + url.getPath());
+            // Validate and secure the file path to prevent path traversal attacks
+            String carbonHome = CarbonUtils.getCarbonHome();
+            String requestedPath = url.getPath();
+            
+            // Resolve the canonical paths to prevent directory traversal
+            File carbonHomeFile = new File(carbonHome);
+            File requestedFile = new File(carbonHomeFile, requestedPath);
+            
+            try {
+                String canonicalCarbonHome = carbonHomeFile.getCanonicalPath();
+                String canonicalRequestedPath = requestedFile.getCanonicalPath();
+                
+                // Ensure the resolved path is within the carbon home directory
+                if (!canonicalRequestedPath.startsWith(canonicalCarbonHome)) {
+                    log.error("Path traversal attempt detected. Requested path is outside carbon home: " + requestedPath);
+                    throw new IOException("Access to file outside carbon home directory is not allowed");
+                }
+                
+                // Create URL with validated canonical path
+                url = requestedFile.toURI().toURL();
+            } catch (IOException e) {
+                log.error("Error occurred while resolving canonical path for resource: " + requestedPath, e);
+                throw e;
+            }
+            
             try {
                 url.openStream();
             } catch (IOException e) {
