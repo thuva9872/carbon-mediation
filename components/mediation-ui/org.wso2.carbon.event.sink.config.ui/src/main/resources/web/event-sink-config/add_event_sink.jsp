@@ -78,7 +78,7 @@
                 var name = document.getElementById("propertyName0").value;
                 CARBON.showConfirmationDialog("Are you sure, you want to add event sink '" + escape(name) + "'?", function () {
                     jQuery.ajax({
-                        type: "GET",
+                        type: "POST",
                         url: "../event-sink-config/update_event_sink_ajaxprocessor.jsp",
                         data: {action: "add", propertyName0: name, propertyCount: propertyCount, propertyUsername0: username, propertyPassword0: password, propertyReceiverUrl0: receiverUrl, propertyAuthenticatorUrl0: authenticatorUrl},
                         success: function (data) {
@@ -93,7 +93,7 @@
                 var name = document.getElementById("propertyName0").innerHTML.trim();
                 CARBON.showConfirmationDialog("Are you sure, you want to update event sink '" + escape(name) + "'?", function () {
                     jQuery.ajax({
-                        type: "GET",
+                        type: "POST",
                         url: "../event-sink-config/update_event_sink_ajaxprocessor.jsp",
                         data: {action: "edit", propertyName0: name, propertyCount: propertyCount, propertyUsername0: username, propertyPassword0: password, propertyReceiverUrl0: receiverUrl, propertyAuthenticatorUrl0: authenticatorUrl},
                         success: function (data) {
@@ -138,7 +138,7 @@
                 }
             }
             jQuery.ajax({
-                type: "GET",
+                type: "POST",
                 url: "../event-sink-config/update_event_sink_ajaxprocessor.jsp",
                 data: {action: "testServer", ip: serverHost, port: serverPort},
                 success: function (data) {

@@ -15,6 +15,11 @@
 <script type="text/javascript" src="global-params.js"></script>
 <script type="text/javascript" src="taskcommon.js"></script>
 <%
+    String method = request.getMethod();
+    if (!"POST".equalsIgnoreCase(method)) {
+        response.sendError(HttpServletResponse.SC_METHOD_NOT_ALLOWED);
+        return;
+    }
     String taskName = request.getParameter("taskName");
     if (taskName == null || "".equals(taskName)) {
 %>
