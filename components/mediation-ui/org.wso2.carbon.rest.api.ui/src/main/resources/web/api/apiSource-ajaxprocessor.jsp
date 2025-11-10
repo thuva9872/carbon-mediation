@@ -22,6 +22,11 @@
 <script src="../codepress/codepress.js" type="text/javascript"></script>
 
 <%
+    String method = request.getMethod();
+    if (!"POST".equalsIgnoreCase(method)) {
+        response.sendError(HttpServletResponse.SC_METHOD_NOT_ALLOWED);
+        return;
+    }
     ResourceBundle bundle = ResourceBundle.getBundle(SequenceEditorHelper.BUNDLE, request.getLocale());
     Mediator mediator = SequenceEditorHelper.getEditingMediator(request, session);
     String mediatorXML = null;
