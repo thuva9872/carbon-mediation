@@ -6,6 +6,11 @@
 <%@ taglib uri="http://wso2.org/projects/carbon/taglibs/carbontags.jar" prefix="carbon" %>
 
 <%
+    String method = request.getMethod();
+    if (!"POST".equalsIgnoreCase(method)) {
+        response.sendError(HttpServletResponse.SC_METHOD_NOT_ALLOWED);
+        return;
+    }
     int index = Integer.parseInt(request.getParameter("index"));
     String methods = request.getParameter("methods");
     String urlStyle = request.getParameter("urlStyle");
