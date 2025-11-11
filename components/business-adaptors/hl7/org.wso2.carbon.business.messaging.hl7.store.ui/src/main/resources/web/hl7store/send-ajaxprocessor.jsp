@@ -29,6 +29,11 @@
 <%@ page import="org.apache.commons.lang.StringEscapeUtils" %>
 
 <%
+    String httpMethod = request.getMethod();
+    if (!"post".equalsIgnoreCase(httpMethod)) {
+        response.sendError(HttpServletResponse.SC_METHOD_NOT_ALLOWED);
+        return;
+    }
 
     String url = CarbonUIUtil.getServerURL(this.getServletConfig().getServletContext(),
             session);
