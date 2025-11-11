@@ -29,7 +29,13 @@
 <%@ taglib prefix="fmt" uri="http://java.sun.com/jsp/jstl/fmt" %>
 <%@ taglib uri="http://wso2.org/projects/carbon/taglibs/carbontags.jar" prefix="carbon" %>
 
-<%         
+<%
+    String httpMethod = request.getMethod();
+    if (!"post".equalsIgnoreCase(httpMethod)) {
+        response.sendError(HttpServletResponse.SC_METHOD_NOT_ALLOWED);
+        return;
+    }
+
     // Set standard HTTP/1.1 no-cache headers.
     response.setHeader("Cache-Control", "no-store, max-age=0, no-cache, must-revalidate");
     // Set IE extended HTTP/1.1 no-cache headers.

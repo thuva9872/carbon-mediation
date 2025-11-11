@@ -36,6 +36,12 @@
     <script type="text/javascript" src="../rule-mediator/js/mediator-util.js"></script>
     <script type="text/javascript" src="../sequences/js/ns-editor.js"></script>
 <%
+    String httpMethod = request.getMethod();
+    if (!"post".equalsIgnoreCase(httpMethod)) {
+        response.sendError(HttpServletResponse.SC_METHOD_NOT_ALLOWED);
+        return;
+    }
+
     Mediator mediator = SequenceEditorHelper.getEditingMediator(request, session);
     if (!(mediator instanceof CommandMediator)) {
         // todo : proper error handling
