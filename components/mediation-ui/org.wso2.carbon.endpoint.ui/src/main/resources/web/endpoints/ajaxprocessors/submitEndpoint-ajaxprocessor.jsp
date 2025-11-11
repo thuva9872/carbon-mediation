@@ -23,6 +23,12 @@
 <%@ page import="org.wso2.carbon.utils.ServerConstants" %>
 
 <%
+    String httpMethod = request.getMethod();
+    if (!"post".equalsIgnoreCase(httpMethod)) {
+        response.sendError(HttpServletResponse.SC_METHOD_NOT_ALLOWED);
+        return;
+    }
+
     boolean isAnonymous = false;
     String forwardTo = "../endpoints/index.jsp?region=region1&item=endpoints_menu&tabs=0";
     boolean isError = false;

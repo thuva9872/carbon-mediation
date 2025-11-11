@@ -20,6 +20,12 @@
 <%@ page language="java" contentType="text/html; charset=ISO-8859-1" pageEncoding="ISO-8859-1" %>
 
 <%
+    String httpMethod = request.getMethod();
+    if (!"post".equalsIgnoreCase(httpMethod)) {
+        response.sendError(HttpServletResponse.SC_METHOD_NOT_ALLOWED);
+        return;
+    }
+
     String ruleScriptID = request.getParameter("scriptID");
     if (ruleScriptID == null || "".equals(ruleScriptID)) {
         throw new RuntimeException("'scriptID' parameter cannot be found");

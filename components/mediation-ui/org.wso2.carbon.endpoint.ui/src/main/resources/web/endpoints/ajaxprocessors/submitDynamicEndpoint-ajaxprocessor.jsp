@@ -23,6 +23,12 @@
 <%@ page import="org.wso2.carbon.utils.ServerConstants" %>
 
 <%
+    String httpMethod = request.getMethod();
+    if (!"post".equalsIgnoreCase(httpMethod)) {
+        response.sendError(HttpServletResponse.SC_METHOD_NOT_ALLOWED);
+        return;
+    }
+
     String forwardTo = "index.jsp?tabs=1";
     boolean isError = false;
 
