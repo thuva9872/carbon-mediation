@@ -19,6 +19,11 @@
 <%@ page import="java.util.ArrayList" %>
 
 <%
+    String method = request.getMethod();
+    if (!"POST".equalsIgnoreCase(method)) {
+        response.sendError(HttpServletResponse.SC_METHOD_NOT_ALLOWED);
+        return;
+    }
 
     //System.out.println("/tempaltes param processor.....");
     if (session.getAttribute("editingSequence") instanceof TemplateMediator) {
